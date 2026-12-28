@@ -181,19 +181,47 @@ For a remote server, include an example SSH tunnel command.
 <details>
 <summary>Checks for people who already use a live account</summary>
 
-- Keep strategies and manual trades separate. Disable withdrawal permissions on API keys. Never share keys, login tokens or raw logs.
+- Keep strategies and manual trades separate; if you open a dedicated account to reduce fee drag, see the [<ins>exchange fee discount table</ins>](#exchange-fee-discounts--sponsorship) below. Disable withdrawal permissions on API keys. Never share keys, login tokens or raw logs.
 - Check positions and stop orders at the exchange. The program checks protection about every 25 seconds. Delays and outages can leave gaps.
 - A withdrawal can look like a loss. Reconcile transfers, positions and actual losses before using **Rebaseline Peak** to account for a change in capital.
 
 </details>
 
+## Exchange fee discounts & sponsorship
+
+### 1. Exchange quick sign-up & fee discount table
+
+Every manual order, grid bot or automated strategy pays trading fees. If you open a separate account to isolate risk, signing up via the **underlined jump links** below (or entering the invite code) unlocks the listed fee discounts at zero extra cost while supporting open-source maintenance.
+
+| Exchange | Role & focus | Quick sign-up | Invite code | Fee discount & benefit details |
+| --- | --- | :---: | :---: | --- |
+| **Bitget** | Default live integration for Plan-A | [<ins>Bitget sign-up</ins>](https://partner.bitget.expert/bg/ML727G) | `zeaj` | Once active, regular users receive a **10% spot fee discount** |
+| **Binance** | Global spot & futures exchange | [<ins>Binance sign-up</ins>](https://www.bsmkweb.net/register?ref=53705859) | `53705859` | Sign-up campaign: **20% spot / 10% futures** fee discount |
+| **Pionex** | Smart grid & futures bot exchange | [<ins>Pionex sign-up</ins>](https://www.pionex.com/zh-CN/signUp?r=0yzwWTxqrzn) | `0yzwWTxqrzn` | Link sign-up discount: **10% (spot) / 7% (manual futures) / 7% (futures bot)** |
+| **Kraken** | Established regulated crypto exchange | [<ins>Kraken sign-up</ins>](https://invite.kraken.com/JDNW/k1pqesw0) | `hfd7w98r` | Quick invite registration under Kraken's active referral terms |
+
+Clicking an underlined sign-up link fills in the invite code automatically; when registering inside a mobile app, enter the code manually. Regional eligibility and campaign rules follow each exchange's official terms.
+
+<img src="docs/assets/support-perks-matrix.svg" alt="Exchange fee discount comparison and on-chain sponsorship overview" width="100%" />
+
+### 2. Optional sponsorship & open compute pool
+
+Built independently by `advast · 可闻奇门` ([ace.lc](https://ace.lc)). **The source code is permanently free to access and never for resale; the author offers no paid courses, trading signals or paid groups.** No payment is required to download, backtest or paper trade.
+
+If this codebase or its transparent backtest breakdown helped you understand drawdown risk, avoid an unhedged blow-up, or celebrate a profitable withdrawal—optional tips ("celebratory drinks") help cover historical candle storage, 10,000-trial Monte Carlo compute and upcoming **Binance / Pionex / Kraken open-source adapters**.
+
+| Token | Network (verify carefully) | Wallet address |
+| :---: | :---: | --- |
+| **USDT** | `Tron (TRC20)` | `TCU7a8PooWzDSyfD58A13CELTXASfm1bGK` |
+| **USDC** | `Solana` | `AKy7soszmxho5PEJ9LRHy6uTkdbTcda3LcwELEsJMsQE` |
+
+Always verify both the **token** and **network** (`USDT` via `Tron (TRC20)` only, `USDC` via `Solana` only) before sending—cross-chain transfers to the wrong network cannot be recovered. Sponsors who wish to be credited may share the last 6 characters of their TxHash and a nickname (without personal details) in [Issues](https://github.com/advast/aitrade-open-1/issues).
+
 ## More information
 
 [Backtest report](docs/BACKTEST_REPORT.md) · [Strategy rules](docs/STRATEGY_GUIDE.md) · [Operations](docs/PLAN_A_ARCHITECTURE.md) · [Lessons from the previous system](docs/BITGET_LIVE_LESSONS.md) · Technical notes are in Chinese.
 
-Help by reporting reproducible issues with personal information removed in [Issues](https://github.com/advast/aitrade-open-1/issues) or by reviewing a translation. The author offers no paid courses, trading signals or paid groups.
-
-Support for the author, data storage or computing costs is optional. No payment is required to download or use the project.
+Help by reporting reproducible issues with personal information removed in [Issues](https://github.com/advast/aitrade-open-1/issues) or by reviewing a translation.
 
 The [license](LICENSE) permits personal study, research, simulation and trading with your own funds under its terms. It prohibits resale, paid deployment, other specified commercial uses and use by Anthropic or Claude.
 

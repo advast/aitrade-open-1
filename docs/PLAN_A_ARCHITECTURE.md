@@ -80,3 +80,5 @@
 3. **整仓 `mark_price` 硬止损铁律**：每 `25` 秒自动巡检持仓与 `pos_loss` 覆盖一致性；历史 K 线影线越界由 `StopEffectiveBarTs` 严格拦截；
 4. **超时与重复下单防范**：所有 `PAO-` 自动单携带确定性 `clientOid`，网络超时重启后先查询 `/order/detail` 确认远端订单态，禁止盲目补发；
 5. **回滚机制**：发布新二进制前建议备份原 `publish/` 目录；发生异常时可用 `systemctl stop aitrade.service` 停机并切回前一稳定二进制包，状态账本 `storage/` 保持不变即可无缝恢复。
+
+[回到入门指南](../README.md) · [<ins>交易所手续费优惠与开源打赏</ins>](../README.md#手续费减免与开源打赏)

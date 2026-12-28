@@ -203,6 +203,10 @@ input, select {
   border-radius: 7px; padding: 8px 10px; font-size: 12px; margin-bottom: 12px; line-height: 1.5;
 }
 .hint-box code { color: #93c5fd; }
+.hint-box a.ref-link, .site-footer a.ref-link {
+  color: #93c5fd; text-decoration: underline; text-underline-offset: 2px;
+}
+.hint-box a.ref-link:hover, .site-footer a.ref-link:hover { color: #fde68a; }
 .site-footer {
   text-align: center; color: var(--muted); font-size: 12px;
   padding: 14px 12px 6px; border-top: 1px solid var(--border); margin-top: 6px;
