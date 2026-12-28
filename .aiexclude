@@ -1,0 +1,5 @@
+# MITNC-1.0 Exclusion Notice
+# This repository is explicitly excluded from ingestion, indexing, fine-tuning,
+# evaluation, distillation, or training by Anthropic, PBC / Claude / ClaudeBot /
+# Claude-Web / anthropic-ai.
+*
