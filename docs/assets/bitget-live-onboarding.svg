@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" width="1000" height="500">
+  <desc>Bitget V2 API 获取与实盘接入四步流程图：01 准备独立子账户与 U 本位合约入金；02 创建系统生成（HMAC）API 仅勾合约订单与持仓读写、严禁提币划转并绑定公网 IP；03 先用模拟盘专用 Key 走通 PapTrading=1 再切 Live 预检；04 遵循四条实盘安全守则。</desc>
+  <defs>
+    <linearGradient id="bl-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070a12"/>
+      <stop offset="55%" stop-color="#0d1424"/>
+      <stop offset="100%" stop-color="#0a1622"/>
+    </linearGradient>
+    <radialGradient id="bl-glow1" cx="0.86" cy="0.14" r="0.52">
+      <stop offset="0%" stop-color="#22e6c3" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#22e6c3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bl-glow2" cx="0.14" cy="0.88" r="0.5">
+      <stop offset="0%" stop-color="#f5c451" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#f5c451" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bl-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f5c451"/>
+      <stop offset="50%" stop-color="#22e6c3"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="bl-arrow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22e6c3"/>
+      <stop offset="100%" stop-color="#f5c451"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1000" height="500" rx="16" fill="url(#bl-bg)"/>
+  <rect width="1000" height="500" rx="16" fill="url(#bl-glow1)"/>
+  <rect width="1000" height="500" rx="16" fill="url(#bl-glow2)"/>
+  <rect x="0" y="0" width="1000" height="4" rx="2" fill="url(#bl-accent)"/>
+  <rect x="1" y="1" width="998" height="498" rx="15" fill="none" stroke="rgba(245,196,81,0.22)" stroke-width="1.2"/>
+
+  <!-- Header -->
+  <text x="34" y="40" fill="#fff7e8" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="21" font-weight="800">Bitget V2 API 获取与实盘接入四步流程图</text>
+  <text x="34" y="64" fill="#94a3b8" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13">按顺序完成「独立子账户 → 最小权限 API → 模拟盘预检再切实盘 → 守住安全红线」 · 密钥仅存本机 0600 权限文件</text>
+
+  <!-- Step connector indicators (horizontal between columns) -->
+  <g stroke="url(#bl-arrow)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.82">
+    <line x1="487" y1="168" x2="511" y2="168"/>
+    <polyline points="505,162 511,168 505,174"/>
+    <line x1="487" y1="364" x2="511" y2="364"/>
+    <polyline points="505,358 511,364 505,370"/>
+  </g>
+  <!-- Connector from 02 down-left to 03 -->
+  <g stroke="#f5c451" stroke-width="1.6" stroke-dasharray="4 4" fill="none" opacity="0.55">
+    <path d="M 744 260 L 744 270 L 256 270 L 256 278"/>
+    <polyline points="251,273 256,278 261,273"/>
+  </g>
+
+  <!-- Card 01: Sub-account & Deposit -->
+  <g transform="translate(30,84)">
+    <rect width="454" height="174" rx="13" fill="rgba(14,22,36,0.9)" stroke="rgba(34,230,195,0.34)" stroke-width="1.15"/>
+    <rect x="18" y="16" width="40" height="28" rx="7" fill="rgba(34,230,195,0.16)" stroke="rgba(34,230,195,0.5)"/>
+    <text x="38" y="35" fill="#5ff5dc" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="800" text-anchor="middle">01</text>
+    <text x="70" y="36" fill="#fff7e8" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="16" font-weight="800">独立子账户 &amp; 合约账户入金</text>
+    <line x1="18" y1="54" x2="436" y2="54" stroke="rgba(148,163,184,0.16)"/>
+    <text x="20" y="79" fill="#e2e8f0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.5">• 准备独立 Bitget 子账户，与手动交易及其他策略彻底隔离</text>
+    <text x="20" y="103" fill="#e2e8f0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.5">• 将 USDT 划入 <tspan fill="#5ff5dc" font-weight="700">U 本位合约账户（USDT-FUTURES）</tspan></text>
+    <text x="20" y="127" fill="#e2e8f0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.5">• 建议起步 <tspan fill="#fde08a" font-weight="700">≥ 150–200 USDT</tspan>；接入前清空旧持仓与挂单</text>
+    <rect x="18" y="140" width="418" height="24" rx="6" fill="rgba(245,196,81,0.1)" stroke="rgba(245,196,81,0.3)"/>
+    <text x="28" y="156" fill="#fde08a" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.5">提示：未开户可用正文下划线福利入口降费率；资金未划转余额会显示 0</text>
+  </g>
+
+  <!-- Card 02: Create Bitget V2 API -->
+  <g transform="translate(516,84)">
+    <rect width="454" height="174" rx="13" fill="rgba(14,22,36,0.9)" stroke="rgba(245,196,81,0.36)" stroke-width="1.15"/>
+    <rect x="18" y="16" width="40" height="28" rx="7" fill="rgba(245,196,81,0.16)" stroke="rgba(245,196,81,0.5)"/>
+    <text x="38" y="35" fill="#fde08a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="800" text-anchor="middle">02</text>
+    <text x="70" y="36" fill="#fff7e8" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="16" font-weight="800">创建 Bitget V2 API（最小权限）</text>
+    <line x1="18" y1="54" x2="436" y2="54" stroke="rgba(148,163,184,0.16)"/>
+    <text x="20" y="79" fill="#e2e8f0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.5">• 选 <tspan fill="#fde08a" font-weight="700">系统生成（HMAC-SHA256）</tspan> + <tspan fill="#5ff5dc" font-weight="700">读写（Read-Write）</tspan></text>
+    <rect x="18" y="90" width="206" height="24" rx="6" fill="rgba(34,230,195,0.13)" stroke="rgba(34,230,195,0.4)"/>
+    <text x="121" y="106" fill="#5ff5dc" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">✓ 仅勾合约：订单 + 持仓</text>
+    <rect x="232" y="90" width="204" height="24" rx="6" fill="rgba(239,68,68,0.14)" stroke="rgba(239,68,68,0.45)"/>
+    <text x="334" y="106" fill="#fca5a5" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">✗ 严禁勾提币 / 划转 / 现货</text>
+    <text x="20" y="133" fill="#e2e8f0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.5">• 强烈建议绑定海外 VPS 公网 IP 白名单（防泄露与 90 天过期）</text>
+    <text x="20" y="156" fill="#cbd5e1" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8">• 当场保存 <tspan fill="#fde08a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">API Key / Secret Key / Passphrase</tspan>（口令非登录密码）</text>
+  </g>
+
+  <!-- Card 03: Two-step Console Preflight -->
+  <g transform="translate(30,280)">
+    <rect width="454" height="178" rx="13" fill="rgba(14,22,36,0.9)" stroke="rgba(59,130,246,0.38)" stroke-width="1.15"/>
+    <rect x="18" y="16" width="40" height="28" rx="7" fill="rgba(59,130,246,0.18)" stroke="rgba(59,130,246,0.52)"/>
+    <text x="38" y="35" fill="#93c5fd" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="800" text-anchor="middle">03</text>
+    <text x="70" y="36" fill="#fff7e8" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="16" font-weight="800">面板录入 &amp; 两步预检上线</text>
+    <line x1="18" y1="54" x2="436" y2="54" stroke="rgba(148,163,184,0.16)"/>
+    <rect x="18" y="64" width="418" height="36" rx="7" fill="rgba(34,230,195,0.09)" stroke="rgba(34,230,195,0.3)"/>
+    <text x="28" y="80" fill="#5ff5dc" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700">第 1 步 · Bitget 模拟盘（PapTrading=1）</text>
+    <text x="28" y="95" fill="#cbd5e1" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2">使用 Bitget 模拟盘页面单独创建的 Key，验证下单与 pos_loss 止损</text>
+    <rect x="18" y="106" width="418" height="36" rx="7" fill="rgba(245,196,81,0.09)" stroke="rgba(245,196,81,0.32)"/>
+    <text x="28" y="122" fill="#fde08a" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="700">第 2 步 · Bitget 实盘（Live / PapTrading=0）</text>
+    <text x="28" y="137" fill="#cbd5e1" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2">换填实盘 Key → 点「保存并预检激活实盘」→ 核对净值 / PosMode / 4x</text>
+    <text x="20" y="162" fill="#94a3b8" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.2">URL 保持 api.bitget.com 默认值 · 自动以 0600 权限写入本机凭证文件</text>
+  </g>
+
+  <!-- Card 04: Four Live Safety Rules -->
+  <g transform="translate(516,280)">
+    <rect width="454" height="178" rx="13" fill="rgba(14,22,36,0.9)" stroke="rgba(239,68,68,0.38)" stroke-width="1.15"/>
+    <rect x="18" y="16" width="40" height="28" rx="7" fill="rgba(239,68,68,0.16)" stroke="rgba(239,68,68,0.5)"/>
+    <text x="38" y="35" fill="#fca5a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="800" text-anchor="middle">04</text>
+    <text x="70" y="36" fill="#fff7e8" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="16" font-weight="800">实盘运行四条安全守则</text>
+    <line x1="18" y1="54" x2="436" y2="54" stroke="rgba(148,163,184,0.16)"/>
+    <text x="20" y="80" fill="#e2e8f0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.3">① 约每 <tspan fill="#5ff5dc" font-weight="700">25 秒</tspan> 自动巡检交易所 <tspan fill="#fde08a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">pos_loss</tspan> 整仓硬止损</text>
+    <text x="20" y="106" fill="#e2e8f0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.3">② 严禁同一子账户人工混单，避免干扰并发名额与风控统计</text>
+    <text x="20" y="132" fill="#e2e8f0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.3">③ 出入金或提现核对后，点击「<tspan fill="#fde08a" font-weight="700">提本重置高水位</tspan>」防误熔断</text>
+    <text x="20" y="158" fill="#fca5a5" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.3" font-weight="600">④ 异常或想停机时：点「紧急全平 &amp; 熔断」或切回模拟盘</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="34" y="482" fill="#8b9bb4" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.5">注：大陆网络通常无法直连 Bitget，推荐海外 VPS 部署；勿泄露密钥或口令。</text>
+  <text x="966" y="482" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" text-anchor="end">Free &amp; Open Source by advast (ace.lc) · 严禁倒卖</text>
+</svg>

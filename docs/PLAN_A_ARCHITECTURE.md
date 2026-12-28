@@ -81,4 +81,12 @@
 4. **超时与重复下单防范**：所有 `PAO-` 自动单携带确定性 `clientOid`，网络超时重启后先查询 `/order/detail` 确认远端订单态，禁止盲目补发；
 5. **回滚机制**：发布新二进制前建议备份原 `publish/` 目录；发生异常时可用 `systemctl stop aitrade.service` 停机并切回前一稳定二进制包，状态账本 `storage/` 保持不变即可无缝恢复。
 
+### 5.3 Bitget V2 API 权限、凭证优先级与预检机制
+新手图文操作步骤见[入门指南 · 怎么获取 Bitget API 并对接实盘](../README.md#怎么获取-bitget-api-并对接实盘)。此处汇总代码层硬约束：
+
+1. **签名与最小权限**：`BitgetClient` 采用系统生成 HMAC-SHA256 签名（请求头 `ACCESS-KEY` / `ACCESS-SIGN` / `ACCESS-TIMESTAMP` / `ACCESS-PASSPHRASE`），不支持自行上传 RSA 公钥。只需开通 **Read-Write** 权限并勾选 **合约（Futures）— 订单与持仓**；严禁勾选提币、划转及无关业务，强烈建议绑定服务器固定公网 IP 白名单。
+2. **环境隔离**：`PapTrading=1` 会自动附加请求头 `paptrading: 1`，必须使用 Bitget 官方模拟盘页面单独创建的模拟 API 密钥；切勿与实盘密钥混用。`BaseUrl` 默认保持 `https://api.bitget.com`。
+3. **凭证加载优先级**：`ConfigStore.LoadCredentials` 优先读取 `storage/secrets/credentials.json`（由控制台以 `0600` 权限原子写入）；仅当该文件缺失、损坏或字段不完整时，才回退读取 `.env` / 环境变量中的 `BITGET_API_KEY`、`BITGET_SECRET_KEY`、`BITGET_PASSPHRASE`、`BITGET_PAPTRADING` 与 `BITGET_BASE_URL`。
+4. **预检执行链路（`PreflightInternalAsync`）**：保存并激活或切换至 `live` 模式时，引擎依次调用 `/api/v2/mix/account/account` 读取净值与持仓模式（兼容 `one_way_mode` / `hedge_mode`）、拉取全量持仓与挂单/计划单，然后为监控池各合约尝试同步 `crossed` 全仓与目标杠杆（如 `4x`），通过后持久化 `trading_mode=live` 并开始实盘巡检与下单。
+
 [回到入门指南](../README.md) · [<ins>交易所手续费优惠与开源打赏</ins>](../README.md#手续费减免与开源打赏)

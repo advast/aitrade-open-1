@@ -179,13 +179,83 @@ For a remote server, include an example SSH tunnel command.
 [Open the four-language dashboard map](docs/assets/console-guide-4lang.svg). The interface supports Chinese and English. The guide also covers Traditional Chinese and Japanese.
 
 <details>
-<summary>Checks for people who already use a live account</summary>
+<summary>Quick 3-point check for existing live-account users</summary>
 
-- Keep strategies and manual trades separate; if you open a dedicated account to reduce fee drag, see the [<ins>exchange fee discount table</ins>](#exchange-fee-discounts--sponsorship) below. Disable withdrawal permissions on API keys. Never share keys, login tokens or raw logs.
-- Check positions and stop orders at the exchange. The program checks protection about every 25 seconds. Delays and outages can leave gaps.
-- A withdrawal can look like a loss. Reconcile transfers, positions and actual losses before using **Rebaseline Peak** to account for a change in capital.
+- Keep this bot in a dedicated sub-account separate from manual trades; full setup steps and permission checkboxes are in [<ins>How to get Bitget API keys and connect live</ins>](#how-to-get-bitget-api-keys-and-connect-live) below.
+- Never enable withdrawal or transfer permissions, and never share keys, login tokens or raw logs.
+- After any deposit or withdrawal, reconcile transfers, positions and PnL before using **Rebaseline Peak**.
 
 </details>
+
+## How to get Bitget API keys and connect live
+
+Progress in three stages: **local paper trading → Bitget demo trading → small live capital in a dedicated sub-account**. Do not skip straight to real funds—live futures trading can cost your entire balance.
+
+### 1. Three-stage onboarding table
+
+| Stage & mode | What you need | Risk & goal |
+| --- | --- | --- |
+| **① Local paper** (`dry_run`) | No exchange account or API keys | Zero money at risk; learn the dashboard, signals and logs |
+| **② Bitget Demo** (`PapTrading=1`) | A **dedicated demo API key** from Bitget's demo page | Zero real money; verify order placement, sync and `pos_loss` stops |
+| **③ Bitget Live** (`Live` / `PapTrading=0`) | Dedicated sub-account, USDT in futures wallet & live key | **Real gains and losses**; start small only after stage ② works |
+
+### 2. Create a Bitget V2 API key (4 steps + permission table)
+
+1. **Create a dedicated sub-account and fund USDT-FUTURES.** Isolate this strategy from manual trading (if you do not have an account yet, see the [<ins>exchange fee discount table</ins>](#exchange-fee-discounts--sponsorship) below). Transfer USDT into the **USDT-FUTURES** wallet (recommended starter amount: **150–200 USDT** to match the 2% default risk and minimum order sizes), and close any old positions or orders first.
+2. **Find your server's public IP.** Networks in mainland China generally cannot reach Bitget directly; deploy on a Tokyo or Singapore VPS. Run `curl -s https://ifconfig.me` on the server and save the IPv4 address for your API whitelist.
+3. **Create the key inside Bitget.** Open **API Management** → **Create API Key** → choose **System-generated**, add a label, and set a custom **Passphrase** (this is a passphrase for the API key itself—**not** your Bitget login password).
+4. **Apply least-privilege permissions and save all three values.** Check the table below and immediately save **`API Key`**, **`Secret Key`** (usually shown only once) and your **`Passphrase`**. Never share them or paste them into AI chats or GitHub Issues.
+
+| Setting | Required value | Why it matters |
+| --- | --- | --- |
+| Key type | **System-generated (HMAC-SHA256)** | The client signs with HMAC and does not use user-uploaded RSA keys |
+| Permission mode | **Read-Write** | Needs to read balances/positions and send entry, exit and stop orders |
+| **Futures (Orders + Holdings)** | **✅ Required** | Covers orders, cancels, margin/leverage setup and `pos_loss` stops |
+| **Withdraw / Transfer** | **❌ Never enable** | Prevents funds from being moved out if a key is ever leaked |
+| Spot / Earn / Copy trading | **❌ Leave unchecked** | Least privilege; this bot trades USDT-margined futures only |
+| IP whitelist | **✅ Bind your VPS IPv4** | Restricts access and avoids 90-day expiry on unbound keys |
+
+### 3. Enter keys in the dashboard & activate live (recommended)
+
+<img src="docs/assets/bitget-live-onboarding.svg" alt="Four-step flowchart for Bitget V2 API creation and live onboarding" width="100%" />
+
+1. Sign in to the local dashboard and click **API Keys** in the top bar.
+2. Enter **`API Key`**, **`Secret Key`** and **`Passphrase`**.
+3. Under **Environment**, test **`Bitget Demo Trading (PapTrading=1)`** first with your Bitget demo key. Once order placement and stop protection work cleanly, reopen the modal, enter your live key and select **`Bitget Live Trading`**.
+4. Keep **`API Base URL`** at `https://api.bitget.com`.
+5. Click **Save & Preflight Live**. The app stores credentials with mode `0600` in `storage/secrets/credentials.json`, checks balances, positions and open orders, syncs **`crossed`** margin and **`4x`** leverage, and auto-detects **`one_way_mode`** or **`hedge_mode`**.
+6. A success message reporting equity, `PosMode` and `4x` leverage confirms the connection. Keep three controls in mind during live runs: **Switch Mode** (fall back to local `dry_run`), **Kill Switch** (close all positions and halt entries) and **Rebaseline Peak** (reset drawdown peak after reconciling transfers).
+
+<details>
+<summary>Alternative · Configure via .env (watch credential precedence)</summary>
+
+You can also store credentials in `.env` at the repository root. **Never commit `.env` or share secrets.**
+
+```bash
+cp config/.env.example .env && chmod 600 .env
+# Edit .env and fill in:
+# BITGET_API_KEY=<API Key copied from Bitget>
+# BITGET_SECRET_KEY=<Secret Key copied from Bitget>
+# BITGET_PASSPHRASE=<API Passphrase you set when creating the key>
+# BITGET_PAPTRADING=1    # 1=Bitget Demo, 0=Bitget Live
+# BITGET_BASE_URL=https://api.bitget.com
+```
+
+- **How to activate:** Restart the service, then click **Switch Mode** in the dashboard to run preflight (because `config/default_config.json` defaults to `dry_run`, editing `.env` alone will not silently place live orders).
+- **Precedence trap:** Once `storage/secrets/credentials.json` exists with valid keys, it **overrides** `.env`. Remove/update that file or edit keys directly in the dashboard if you want changes to take effect.
+
+</details>
+
+### 4. Common live-connection errors & fixes
+
+| Symptom / error code | Likely cause | How to fix |
+| --- | --- | --- |
+| `40009` / invalid signature or key | Trailing space, login password used as passphrase, or demo/live key swapped | Re-check all three values; match `PapTrading=1` with a demo key and `Live` with a live key |
+| `40037` / IP not whitelisted | Outbound VPS IP differs from Bitget's whitelist entry | Run `curl -s https://ifconfig.me` on the server and add that exact IPv4 |
+| `40014` / insufficient permission | Read-only key or missing Futures Orders/Holdings | Switch to Read-Write and enable Futures Orders + Holdings |
+| Equity shows `0.00 USDT` | Funds sit in Spot/Funding rather than Futures | Transfer USDT to **USDT-FUTURES** inside that sub-account and rerun preflight |
+| Failed to set leverage or margin mode | Existing open position or pending order in the sub-account | Close/cancel old positions and orders first, or verify the pair's max leverage |
+| Timeout reaching `api.bitget.com` | Network blocks or throttles Bitget endpoints | Check connectivity or deploy on a Tokyo/Singapore VPS |
 
 ## Exchange fee discounts & sponsorship
 
