@@ -15,128 +15,186 @@
 
 <img src="docs/assets/hero-banner.svg" alt="AiTrade Plan-A Hero Banner" width="100%" />
 
-**永久無料オープンソース · 転売厳禁（有償購入された場合は直ちに返金・通報してください）**
-
-*作者：`advast · 可闻奇门` · [https://ace.lc](https://ace.lc) · 学習・研究目的のみ（投資助言ではありません）*
+**ソースコードを無料公開 · 転売禁止** · [advast · 可闻奇门 · ace.lc](https://ace.lc)
 
 </div>
 
----
+**起動すると実際のお金が動くのでしょうか。** AiTrade [Plan-A] は、決めたルールに従って Bitget の暗号資産の無期限先物を売買するプログラムです。初期設定の `dry_run` では、仮想の 1,000 USDT を使ってパソコン上で練習できます。取引所に実際の注文は送りません。
 
-## 1. 本プロジェクトで得られるもの
+バナーの **+65.3%** は過去の値動きで試した結果です。途中で資産が直前の高値から **34.9%** 減ったこともあります。別の期間に 12 銘柄で試すと、最後は **15.9%** の損失でした。実際の取引では資金をすべて失うおそれがあります。
 
-[`ace.lc`](https://ace.lc/zh-cn/2026/12/24/taiyi-ai-quant-review/) の検証記事に続き、**`AiTrade [Plan-A]` デュアルエンジン自動売買システム（`.NET 10` 完全ソース・外部ランタイム依存ゼロ・日中英対応ガイド）** を永久無料公開します。
+[4 言語の動画ガイド](https://ace.lc/zh-cn/2026/12/28/aitrade-plan-a-open-source-guide/) · [検証レポート（中国語）](docs/BACKTEST_REPORT.md) · [開発のきっかけ](https://ace.lc/zh-cn/2026/12/24/taiyi-ai-quant-review/)
 
-1. **コストゼロで自動売買基盤を構築**：ブラックボックスなし・月額課金なし。Bitget V2 署名発注から 25 秒ごとの `mark_price` `pos_loss` 全量逆指値監視まで全コードを公開。
-2. **24 時間監視からの解放**：15 分ごとに全市場スキャン、2 重ゲート（24h 騰落比率 + BTC 4H）で地合い判定、1 回 `2%` リスク定量、`1.5R` 建値移動、`3.0R` トレール利確を全自動実行。
-3. **安全デフォルト + 1 コマンド再検証**：初期設定は `dry_run`（ローカル 1,000 U 模擬口座）かつ認証必須。付属の `tools/AiTrade.Backtest` で約 30 秒で公開 K 線バックテストを実行可能。
+## 知りたいことから始める
 
-> 🎬 **動画風インタラクティブ HTML ガイド（プレーヤー内 簡/繁/EN/日本語 切替）**：[ace.lc/zh-cn/2026/12/28/aitrade-plan-a-open-source-guide/](https://ace.lc/zh-cn/2026/12/28/aitrade-plan-a-open-source-guide/)
+- **過去の相場ならどうなったか。** 過去の値動きを使って売買を試すことを「バックテスト」といいます。取引所の口座や API キーは不要です。
+- **今の相場ならどう動くか。** 現在の価格と仮想資金を使う「模擬取引」で確認できます。
+- **結果だけ読みたい。** 次の表を見るだけならインストールは不要です。
 
----
+## 90 日間のテストを 2 回行った結果
 
-## 2. 期待値と全コストバックテスト検証
+どちらも 1,000 USDT から始めました。日付は 2026 年の世界協定時（UTC）です。
 
-![90日エクイティ曲線と2重ゲート検証](docs/assets/equity-ablation.svg)
+| 銘柄数 | 期間 | 損益率 | 最大下落率 |
+| --- | --- | ---: | ---: |
+| 325 | 09/23〜12/22 | +65.3% | 34.9% |
+| 12 | 09/29〜12/28 | −15.9% | 30.8% |
 
-- **325 通貨 · 90 日実測**（片道 `0.06%` 手数料・スリッページ・`8h` 資金調達率込み）：**`+65.3%`**（`PF 1.30`, `208` 回）、上位 3 件除外 **`+107.7 U`**；
-- **2 重ゲート除外テスト**：**`+8.1%`** まで急落し、最大ドローダウン `41.9%`、上位 3 件除外は **`-319.5 U`**；
-- **注意点**：過去最大ドローダウンは **`34.9%`**。固定 12 銘柄（`--preset core12`）では **`-15.9%`** のため、**全市場動的ローテーション**が不可欠です。
+対象の銘柄も期間も違います。銘柄数の違いだけで結果が変わったとは判断できません。
 
-![モンテカルロ期待値と月次推移](docs/assets/monte-carlo-expectation.svg)
-
-> **10,000 回モンテカルロ（期待値 35% 割引後）**：中央値 **`+29.2%`**（IQR `-1.0% ~ +68.0%`、損失確率 `25.8%`、DD 中央値 `27.4%`）。詳細：[docs/BACKTEST_REPORT.md](docs/BACKTEST_REPORT.md)。
+**最大ドローダウンとは？** 資産が 1,000 から 1,200 に増えた後、900 に下がったとします。下落率は 300 ÷ 1,200 で 25% です。期間中にこの方法で測った一番大きな下落率が最大ドローダウンです。
 
 <details>
-<summary><b>🔬 1 コマンドで公開データ再現（API キー不要）</b></summary>
+<summary>バナーの PF、+29.2%、−319 U の読み方</summary>
 
-```bash
-# 約 30 秒の簡易テスト（core12）
-dotnet run --project tools/AiTrade.Backtest -c Release -- --preset core12 --days 90
+- **PF 1.30** は、損失の合計 1 USDT に対して利益の合計が約 1.30 USDT だったという意味です。
+- **+29.2%** は、バックテストの 208 件の取引から重複を許して結果を抽出し、1 回あたりの平均利益が 35% 減ると仮定して 1 万回試したときの中央値です。**25.8%** の試行で損失が出ました。この割合は仮定によって変わります。
+- **−319 U** は、市場全体を見る 2 つの条件を外し、さらに利益が大きい上位 3 件を除いた決済済みの取引の合計です。
 
-# 全市場再現（レジューム対応キャッシュ付き）
-DOTNET_GCHeapHardLimit=0x60000000 \
-dotnet run --project tools/AiTrade.Backtest -c Release -- --universe all --days 90
-```
+[資産の推移](docs/assets/equity-ablation.svg) · [シミュレーションの分布](docs/assets/monte-carlo-expectation.svg)
 
 </details>
 
----
+## パソコンでバックテストを試す
 
-## 3. 🤖 コピペ用：AI 自動デプロイプロンプト
-
-> ⚠️ `MITNC-1.0` ライセンスにより **Anthropic / Claude 系の利用は禁止** です。Cursor / Codex / Gemini / ChatGPT 等をご利用ください。
-
-```text
-海外 Linux VPS（SSH: user@your-vps-ip）に https://github.com/advast/aitrade-open-1 を安全にデプロイしてください：
-1. https://api.bitget.com/api/v2/public/time への疎通を確認（不可なら東京/シンガポール VPS を提案）。
-2. git と Docker Compose v2 のインストール確認。
-3. /opt/aitrade-open-1 に clone し、config/default_config.json が "trading_mode": "dry_run" であることを確認（live に変更しない）。
-4. docker-compose.yml が "127.0.0.1:8098:8098" のみバインドし、AITRADE_REQUIRE_LOCAL_AUTH=true であることを確認。
-5. docker compose up -d --build 実行後、/health が ok:true であることを確認。
-6. storage/secrets/admin.token の自動生成トークンを安全に表示。
-7. ローカル PC 用 SSH トンネルコマンド ssh -N -L 8098:127.0.0.1:8098 user@your-vps-ip を提示。
-```
-
----
-
-## 4. 2 つの折りたたみ式デプロイ手順
-
-<details open>
-<summary><b>🐳 方法 1（推奨）：Docker Compose v2 ワンクリック構築</b></summary>
+[Git](https://git-scm.com/downloads) と [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) を用意します。Bitget の公開データに接続できる環境で、ターミナルを開いて次のコマンドを実行します。
 
 ```bash
 git clone https://github.com/advast/aitrade-open-1.git
 cd aitrade-open-1
-cp config/.env.example .env && chmod 600 .env
-docker compose up -d --build
-docker compose logs aitrade | head -n 30
-ssh -N -L 8098:127.0.0.1:8098 root@YOUR_VPS_IP
 ```
+
+プロジェクトのフォルダーで、直近 90 日間の 12 銘柄をテストします。
+
+```bash
+dotnet run --project tools/AiTrade.Backtest -c Release -- --preset core12 --days 90
+```
+
+`Baseline` の行に注目してください。`Ret` は最終損益率、`MaxDD` は最大ドローダウン、`Trades` は決済した取引の数です。`Symbols` と `Eval` で実際の銘柄数と期間を確認します。`Skipping` は一部のデータを取得できなかったという意味です。
+
+<details>
+<summary>対象を広げる場合と結果を保存する場合</summary>
+
+次のコマンドは、現在条件に合う銘柄を調べます。初回の取得には時間がかかり、対象は 325 銘柄とは限りません。
+
+```bash
+dotnet run --project tools/AiTrade.Backtest -c Release -- --universe all --days 90
+```
+
+結果を保存するには、テストのコマンドの末尾に `--out-json ./my_report.json` を追加します。価格データは `storage/backtest_cache/` に保存されます。接続できない場合は [公開時刻 API](https://api.bitget.com/api/v2/public/time) を確認してください。
+
+</details>
+
+## どんなルールで売買するのか
+
+15 分ごとに市場を調べ、2 組のルールを使います。
+
+1. **取引が活発な銘柄を調べる。** `LSSB` は、価格が最近の値幅を抜けたときや、上昇した後すぐに戻ったときの動きを見ます。
+2. **市場全体を見てから銘柄を選ぶ。** 過去 24 時間に値上がりした銘柄の割合と、ビットコインの 4 時間足の動きを調べます。条件が合わなければ、その方向の新規取引を見送ります。この条件は 2 組目だけに適用します。
+
+初期設定では資産の 2% を損失の目安にして注文量を計算します。残高が 1,000 なら 20 です。急な値動きで実際の損失がこの額を超えることがあります。
+
+## 今の相場で模擬取引を始める
+
+次のどちらかを選びます。以前の設定が初期値より優先される場合があるので、初めて試すときは新しいフォルダーを使ってください。`config/default_config.json` があり、`trading_mode` が `dry_run` になっていることを確認してから起動します。
+
+<details>
+<summary>方法 A · Docker Compose</summary>
+
+[Docker と Compose](https://docs.docker.com/compose/install/) を用意して、プロジェクトのフォルダーで実行します。この方法なら .NET SDK の個別インストールは不要です。
+
+```bash
+docker compose version
+docker compose up -d --build
+docker compose ps
+```
+
+同じパソコンで [稼働確認](http://127.0.0.1:8098/health) を開き、`"ok":true` が表示されるまで待ちます。初期設定なら、本人だけが見られる端末で `docker compose exec aitrade cat /app/storage/secrets/admin.token` を実行するとログイン用トークンが分かります。起動ログにも含まれるので共有しないでください。
+
+[管理画面](http://127.0.0.1:8098) にログインし、**Dry-Run Paper** を確認します。模擬取引の停止には `docker compose stop` を使います。
 
 </details>
 
 <details>
-<summary><b>⚙️ 方法 2（1GB VPS 向け）：.NET 10 ネイティブ + systemd</b></summary>
+<summary>方法 B · Linux、.NET 10、systemd</summary>
+
+`/opt/aitrade-open-1` に新しくダウンロードした場合の例です。Git、make、`/usr/bin/dotnet` にある .NET 10 SDK、ビルド先への書き込み権限、sudo 権限が必要です。
 
 ```bash
-wget https://dot.net/v1/dotnet-install.sh -O dotnet-install.sh
-bash dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet
-ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet
-git clone https://github.com/advast/aitrade-open-1.git /opt/aitrade-open-1
-cd /opt/aitrade-open-1 && make test && bash deploy/publish-release.sh
-cp config/.env.example .env && chmod 600 .env
-sudo useradd -r -s /usr/sbin/nologin aitrade || true
-sudo chown -R aitrade:aitrade /opt/aitrade-open-1
-sudo cp deploy/aitrade.service /etc/systemd/system/aitrade.service
-sudo systemctl daemon-reload && sudo systemctl enable --now aitrade.service
-sudo cat /opt/aitrade-open-1/storage/secrets/admin.token
+(
+set -e
+cd /opt/aitrade-open-1
+/usr/bin/dotnet --version
+make test
+bash deploy/publish-release.sh
+id aitrade >/dev/null 2>&1 || sudo useradd --system --user-group --shell /usr/sbin/nologin aitrade
+sudo install -d -m 700 -o aitrade -g aitrade storage
+sudo install -m 644 deploy/aitrade.service /etc/systemd/system/aitrade.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now aitrade.service
+sudo systemctl status aitrade.service --no-pager --lines=0
+)
+```
+
+本人だけが見られる端末で `sudo cat /opt/aitrade-open-1/storage/secrets/admin.token` を実行してトークンを確認します。停止には `sudo systemctl stop aitrade.service` を使います。
+
+</details>
+
+<details>
+<summary>サーバーで動かす場合</summary>
+
+ポートを外部に公開せず、手元のパソコンで次のコマンドを使います。ユーザー名と接続先を置き換えてください。
+
+```bash
+ssh -N -L 8098:127.0.0.1:8098 user@server.example
+```
+
+端末を開いたまま [管理画面](http://127.0.0.1:8098) を開きます。
+
+</details>
+
+<details>
+<summary>AI にセットアップを依頼する文例</summary>
+
+[利用許諾](LICENSE) で認められたツールを使い、パスワード、秘密鍵、トークンは入力しないでください。
+
+```text
+新しいフォルダーに https://github.com/advast/aitrade-open-1 を模擬取引用に導入してください。
+Git、Docker Compose、Bitget の公開データを確認し、既存のサービスやデータは変更しないでください。
+config/default_config.json の trading_mode が dry_run で、以前の設定がないことを確認してください。
+127.0.0.1:8098 と AITRADE_REQUIRE_LOCAL_AUTH=true を維持し、取引所の口座には接続しないでください。
+docker compose up -d --build で起動し、/health の応答を確認してください。
+トークンは私の端末で確認する方法だけを伝え、キー、トークン、起動ログを読み取ったり表示したりしないでください。
+リモートの場合は SSH トンネルのコマンド例も教えてください。
 ```
 
 </details>
 
----
+## ログインしたらどこを見るか
 
-## 5. 管理画面 4 言語ガイド & 3 つの重要注意点
+1. **モード。** 初めは `dry_run` のまま練習できます。Bitget 側のデモ取引には専用のデモキーが必要です。`live` では実際の注文が送られる可能性があります。
+2. **記録。** 残高と Trade Journal を確認します。取引がないときは、価格が更新されているかを確認します。条件がそろうまで待つこともあります。
+3. **損失。** 逆指値を設定しても、その価格で決済できるとは限りません。42% の下落で新規取引を止める設定でも、それ以上の損失が生じる可能性があります。
 
-![Web 控制台四语全景导览图](docs/assets/console-guide-4lang.svg)
+[管理画面の 4 言語対照図](docs/assets/console-guide-4lang.svg) · 実際の画面は中国語と英語に対応しています。
 
-1. **サーバー地域**：中国本土からは `api.bitget.com` に直結不可。東京 / シンガポール VPS（1 vCPU / 1GB RAM、ピーク `< 384MB`）を推奨。
-2. **推奨資金とサブ口座分離**：最小発注額（`5–15 U`）と `2%` リスク連動のため、本番は**専用サブ口座で `>= 150–200 USDT`** 推奨。**API キーの出金権限は絶対に無効**にしてください。
-3. **出金時の高値リセット**：利益出金後は必ず管理画面で **「提本重置高水位 / Rebaseline Peak」** を押してください（誤って 42% ドローダウン停止になるのを防止）。
+<details>
+<summary>すでに本番口座を使っている場合の注意点</summary>
 
----
+- 別の戦略や手動取引と口座を分けます。API キーに出金権限を付けず、キー、トークン、起動ログを共有しないでください。
+- 取引所側で保有数量と逆指値を確認します。プログラムは約 25 秒ごとに確認しますが、通信障害や遅延が起きることがあります。
+- 出金が損失として扱われる場合があります。入出金、保有数量、損益を照合し、資金移動による変化だと確認してから **Rebaseline Peak** で基準を更新してください。
 
-## 6. 永久無料 · 乾杯チップ & 計算資源プール（A + B）
+</details>
 
-- **🥂 A · 祝杯チップ**：トレードの規律維持やトレンド獲得に役立った際は、出金のお祝いにぜひ一杯ご支援ください。
-- **⚡ B · 公開 Alpha 計算プール（Genesis Backers）**：Tick データ保管・モンテカルロ計算・**Binance / OKX 対応**の開発に活用します。TxHash 末尾を Issue に投稿いただくと謝辞リストに掲載します。
-  - `USDT / USDC (TRC20)`: `[TRC20_ADDRESS_PLACEHOLDER]`
-  - `USDT / USDC (Arbitrum / BSC / ERC20)`: `[EVM_ADDRESS_PLACEHOLDER]`
-- **💎 手数料割引リンク（プレースホルダー）**：Bitget `[BITGET_REF_LINK_PLACEHOLDER]` | Binance `[BINANCE_REF_LINK_PLACEHOLDER]` | OKX `[OKX_REF_LINK_PLACEHOLDER]`
+## さらに詳しく
 
----
+[検証レポート](docs/BACKTEST_REPORT.md) · [売買ルール](docs/STRATEGY_GUIDE.md) · [運用と API](docs/PLAN_A_ARCHITECTURE.md) · [旧版の教訓](docs/BITGET_LIVE_LESSONS.md)（中国語）
 
-## 7. ライセンス・免責事項
+個人情報を取り除いて [Issues](https://github.com/advast/aitrade-open-1/issues) に再現手順を投稿したり、翻訳を確認したりする形で協力できます。有料講座、売買指示、有料グループはありません。
 
-[LICENSE](LICENSE)（**`MITNC-1.0` 反 Anthropic + 非商用転売禁止**）に基づき公開。**自己資金による個人売買は明示的に許可**されています。先物取引は元本全損リスクを伴い、本リポジトリは投資助言ではありません。
+作者への応援やデータ保存・計算費用への支援は任意です。ダウンロードや利用に送金は不要です。
+
+[利用許諾](LICENSE) の条件に従い、個人学習、研究、模擬取引、自己資金での取引ができます。転売、有料の導入代行、規定の商用利用、Anthropic と Claude による利用は禁止されています。
+
+学習・研究用の資料です。バックテストや模擬取引の結果から将来の利益は予測できません。実際の取引では資金をすべて失うおそれがあります。

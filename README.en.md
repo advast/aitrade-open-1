@@ -15,133 +15,186 @@
 
 <img src="docs/assets/hero-banner.svg" alt="AiTrade Plan-A Hero Banner" width="100%" />
 
-**Permanently Free & Open Source · Never for Resale (If you paid for this, demand a refund immediately)**
-
-*Author: `advast · 可闻奇门` · [https://ace.lc](https://ace.lc) · Educational & research purposes only — NOT financial advice*
+**Free access to the source · No resale** · [advast · 可闻奇门 · ace.lc](https://ace.lc)
 
 </div>
 
----
+**Will it trade with my money?** A fresh installation of AiTrade [Plan-A] starts with 1,000 simulated USDT. It follows rules for trading Bitget crypto futures and records the results on your computer. In this mode (`dry_run`) it sends no real orders.
 
-## 1. Why Open Source & What You Get
+The **+65.3%** in the banner comes from a test on past prices. During that test the account fell **34.9%** from an earlier high. A separate test with 12 coins ended **15.9% down**. Live trading can cost you your entire balance.
 
-Following our [Taiyi Quant Engineering Review](https://ace.lc/zh-cn/2026/12/24/taiyi-ai-quant-review/), we are permanently open-sourcing **`AiTrade [Plan-A]`** — a clean, zero-external-runtime-dependency **.NET 10** dual-engine automated perpetual futures trading system with a bilingual (**中文 / EN**) web console and a reproducible public-data backtest CLI.
+[Watch the guide in four languages](https://ace.lc/zh-cn/2026/12/28/aitrade-plan-a-open-source-guide/#english-guide) · [Read the report in Chinese](docs/BACKTEST_REPORT.md) · [How the project started](https://ace.lc/zh-cn/2026/12/24/taiyi-ai-quant-review/)
 
-1. **Zero-Cost Institutional Execution Engine**: No black-box binaries, no subscriptions, no profit-sharing. Transparent Bitget V2 signing, idempotent `clientOid`, and 25-second `mark_price` `pos_loss` guard loop.
-2. **24/7 Hands-Free Discipline**: Scans the entire USDT-FUTURES market every 15 minutes, filters macro direction via dual gates (`24h breadth + BTC 4H`), sizes positions at `2%` risk, shifts to breakeven at `1.5R`, and trails via chandelier stop at `3.0R`.
-3. **Safe Paper-Trading Default + Self-Audit CLI**: Ships in **`dry_run`** mode (1,000 U local paper account) with auth enforced by default. Run `tools/AiTrade.Backtest` to pull public Bitget candles and audit the strategy in ~30 seconds.
+## Pick a starting point
 
-> 🎬 **Watch the Interactive HTML Video Guide (16:9 / 9:16 with built-in 简/繁/EN/日本語 switcher)**: [ace.lc/zh-cn/2026/12/28/aitrade-plan-a-open-source-guide/](https://ace.lc/zh-cn/2026/12/28/aitrade-plan-a-open-source-guide/)
+- **What would the rules have done in the past?** A backtest replays past prices. You need no exchange account or API key.
+- **What would the rules do today?** Paper trading uses current prices and simulated funds. See the setup steps below.
+- **Just here for the results?** The table below needs no software.
 
----
+## Two tests, two outcomes
 
-## 2. Realistic Expectations & Full-Cost Backtest
+Both tests started with 1,000 USDT and ran for 90 days. Dates are in UTC, 2026.
 
-![90-Day Equity Curve & Dual-Gate Ablation](docs/assets/equity-ablation.svg)
+| Coins | Dates | Return | Max drop |
+| --- | --- | ---: | ---: |
+| 325 | Sep 23 to Dec 22 | +65.3% | 34.9% |
+| 12 | Sep 29 to Dec 28 | −15.9% | 30.8% |
 
-- **325 Symbols · 90 Days** (`2026-09-23 ~ 2026-12-22`, 0.06% taker fee/side, dynamic tick slippage, 0.01% 8h funding): **`+65.3%`** (`PF 1.30`, `208` trades), ex-Top-3 net profit **`+107.7 U`**;
-- **Ablation — Removing Dual Gate**: Return collapses to **`+8.1%`**, max drawdown climbs to **`41.9%`**, and ex-Top-3 flips to **`-319.5 U`**;
-- **Honest Caveats**: Historical max drawdown is **`34.9%`**. Running static 12 large-caps (`--preset core12`) returned **`-15.9%`** over 90 days — proving that **full-market dynamic leader rotation** drives Track A's alpha.
+The coins and the dates both changed. These two runs alone cannot tell us how much of the difference came from the choice of coins.
 
-![Monte Carlo Expectation & Monthly Returns](docs/assets/monte-carlo-expectation.svg)
-
-> **10,000-Run Monte Carlo Anchor (35% per-trade edge haircut)**: Median **`+29.2%`** (IQR `-1.0% ~ +68.0%`, loss probability `25.8%`, median MaxDD `27.4%`). Full breakdown: [docs/BACKTEST_REPORT.md](docs/BACKTEST_REPORT.md).
+**What is drawdown?** Suppose a balance rises from 1,000 to 1,200 and falls to 900. The drop is 300 divided by 1,200, or 25%. The largest such drop during a test is its maximum drawdown. An account can finish ahead after a large drop.
 
 <details>
-<summary><b>🔬 Reproduce with One Command (No API Key Required)</b></summary>
+<summary>How to read PF, +29.2% and −319 U in the banner</summary>
 
-```bash
-# Quick 12-symbol smoke test (~30 seconds, cached under storage/backtest_cache)
-dotnet run --project tools/AiTrade.Backtest -c Release -- --preset core12 --days 90
+- **PF 1.30** means the winning trades made about 1.30 USDT for every 1 USDT lost on losing trades.
+- **+29.2%** is the middle result of a simulation. We sampled the outcomes of 208 backtest trades with replacement. We reduced the average gain per trade by 35% and ran 10,000 trials. **25.8%** of those trials lost money. That share depends on the assumptions.
+- **−319 U** is the sum of the remaining closed trades after switching off two market checks and excluding the three biggest winners.
 
-# Full USDT-FUTURES market reproduction (resumable cache)
-DOTNET_GCHeapHardLimit=0x60000000 \
-dotnet run --project tools/AiTrade.Backtest -c Release -- --universe all --days 90
-```
+[Balance over time](docs/assets/equity-ablation.svg) · [Simulation results](docs/assets/monte-carlo-expectation.svg)
 
 </details>
 
----
+## Run your first backtest
 
-## 3. 🤖 Copy-Paste Prompt for AI-Assisted Deployment
-
-> ⚠️ Per our `MITNC-1.0` license, **Anthropic / Claude / Claude Code are prohibited from accessing or using this repository**. Use other permitted AI tools (Cursor, Codex, Gemini CLI, ChatGPT, etc.).
-
-```text
-Please safely deploy https://github.com/advast/aitrade-open-1 on my overseas Linux VPS (SSH: user@your-vps-ip):
-1. Verify connectivity to https://api.bitget.com/api/v2/public/time (warn me immediately if blocked and suggest Tokyo/Singapore VPS).
-2. Confirm git and Docker Compose v2 are installed.
-3. Clone into /opt/aitrade-open-1 and confirm config/default_config.json keeps "trading_mode": "dry_run" (do NOT switch to live).
-4. Confirm docker-compose.yml binds strictly to "127.0.0.1:8098:8098" and sets AITRADE_REQUIRE_LOCAL_AUTH=true.
-5. Run docker compose up -d --build and verify /health returns ok:true.
-6. Read the auto-generated admin token from storage/secrets/admin.token and show it to me privately.
-7. Output the exact SSH tunnel command for my local PC: ssh -N -L 8098:127.0.0.1:8098 user@your-vps-ip and instruct me to open http://127.0.0.1:8098.
-```
-
----
-
-## 4. Two Collapsible Deployment Guides
-
-<details open>
-<summary><b>🐳 Option A (Recommended): Docker Compose v2 One-Click Deploy</b></summary>
+Install [Git](https://git-scm.com/downloads) and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). You need access to public Bitget prices. Open a terminal and download the project once.
 
 ```bash
 git clone https://github.com/advast/aitrade-open-1.git
 cd aitrade-open-1
-cp config/.env.example .env && chmod 600 .env
-docker compose up -d --build
-docker compose logs aitrade | head -n 30
-# On your local computer, open an SSH tunnel then visit http://127.0.0.1:8098
-ssh -N -L 8098:127.0.0.1:8098 root@YOUR_VPS_IP
 ```
+
+From the project folder, run the 12-coin test over the most recent 90 days.
+
+```bash
+dotnet run --project tools/AiTrade.Backtest -c Release -- --preset core12 --days 90
+```
+
+Find `Baseline`. Read `Ret` for the overall gain or loss, `MaxDD` for the biggest drop from a high, and `Trades` for the number of closed trades. Check `Symbols` and `Eval` for the actual sample and dates. A `Skipping` warning means some data could not be loaded.
+
+<details>
+<summary>Check more coins or save the results</summary>
+
+The next command checks eligible contracts available today. The first download takes longer and the total can differ from 325.
+
+```bash
+dotnet run --project tools/AiTrade.Backtest -c Release -- --universe all --days 90
+```
+
+Append `--out-json ./my_report.json` to either backtest command to save a report. Prices are cached in `storage/backtest_cache/`. If downloads fail, check the [public time endpoint](https://api.bitget.com/api/v2/public/time) before trying again.
+
+</details>
+
+## How does the program decide?
+
+Every 15 minutes the program scans the market. Two sets of rules work alongside each other.
+
+1. **Active coins.** One set, called `LSSB`, watches for moves outside a recent price range and for breakouts that quickly reverse.
+2. **Market direction.** The other checks how many coins rose over the past day and how Bitcoin has moved over four-hour periods. These checks can block new trades in a direction that does not fit the market. They apply only to this set of rules.
+
+The default plan uses 2% of the account to estimate the risk for one trade. With a balance of 1,000, the program uses 20 to work out the order size. A fast price move can push the loss beyond that amount.
+
+## Start paper trading
+
+Choose one setup below. Use a fresh project folder. Existing settings can override the default. Before starting, check that `config/default_config.json` exists and sets `trading_mode` to `dry_run`. Stop if either check fails.
+
+<details>
+<summary>Option A · Docker Compose</summary>
+
+Install [Docker with Compose](https://docs.docker.com/compose/install/). Run these commands inside the project folder. Docker builds the app without a separate .NET SDK installation.
+
+```bash
+docker compose version
+docker compose up -d --build
+docker compose ps
+```
+
+Open the [health check](http://127.0.0.1:8098/health) on the same computer. Wait for `"ok":true`. On a fresh default installation, run `docker compose exec aitrade cat /app/storage/secrets/admin.token` in your private terminal to get your login token. Keep it private. Startup logs can also show it.
+
+Sign in to the [local dashboard](http://127.0.0.1:8098). Check for **Dry-Run Paper**. To stop this paper session, run `docker compose stop` in the same folder.
 
 </details>
 
 <details>
-<summary><b>⚙️ Option B (Lightweight 1GB VPS): Native .NET 10 + systemd</b></summary>
+<summary>Option B · Linux with .NET 10 and systemd</summary>
+
+These steps assume a fresh checkout in `/opt/aitrade-open-1`, Git, make, the .NET 10 SDK at `/usr/bin/dotnet`, write access for the build and sudo privileges.
 
 ```bash
-wget https://dot.net/v1/dotnet-install.sh -O dotnet-install.sh
-bash dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet
-ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet
-git clone https://github.com/advast/aitrade-open-1.git /opt/aitrade-open-1
-cd /opt/aitrade-open-1 && make test && bash deploy/publish-release.sh
-cp config/.env.example .env && chmod 600 .env
-sudo useradd -r -s /usr/sbin/nologin aitrade || true
-sudo chown -R aitrade:aitrade /opt/aitrade-open-1
-sudo cp deploy/aitrade.service /etc/systemd/system/aitrade.service
-sudo systemctl daemon-reload && sudo systemctl enable --now aitrade.service
-sudo cat /opt/aitrade-open-1/storage/secrets/admin.token
+(
+set -e
+cd /opt/aitrade-open-1
+/usr/bin/dotnet --version
+make test
+bash deploy/publish-release.sh
+id aitrade >/dev/null 2>&1 || sudo useradd --system --user-group --shell /usr/sbin/nologin aitrade
+sudo install -d -m 700 -o aitrade -g aitrade storage
+sudo install -m 644 deploy/aitrade.service /etc/systemd/system/aitrade.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now aitrade.service
+sudo systemctl status aitrade.service --no-pager --lines=0
+)
+```
+
+Read the generated token in a private server terminal with `sudo cat /opt/aitrade-open-1/storage/secrets/admin.token`. Stop the paper service with `sudo systemctl stop aitrade.service`.
+
+</details>
+
+<details>
+<summary>Open a server installation from your computer</summary>
+
+Keep port 8098 bound to the server's loopback address. Run this on your computer with your SSH username and server address.
+
+```bash
+ssh -N -L 8098:127.0.0.1:8098 user@server.example
+```
+
+Leave the terminal open and visit the [local dashboard](http://127.0.0.1:8098).
+
+</details>
+
+<details>
+<summary>Copy a setup request for an AI assistant</summary>
+
+Use a tool permitted by the [license](LICENSE). Keep passwords, private keys and login tokens out of the prompt.
+
+```text
+Install https://github.com/advast/aitrade-open-1 in a fresh directory for local paper trading only.
+Check Git, Docker Compose and public Bitget data. Leave existing services and data intact.
+Verify trading_mode is dry_run in config/default_config.json and no saved settings override it.
+Keep 127.0.0.1:8098 and AITRADE_REQUIRE_LOCAL_AUTH=true. Do not connect an exchange account.
+Run docker compose up -d --build and check /health. Report whether it responds.
+Tell me how to view the token privately. Do not read or display tokens, keys or startup logs.
+For a remote server, include an example SSH tunnel command.
 ```
 
 </details>
 
----
+## What to look for on the dashboard
 
-## 5. Web Console 4-Language Map & 3 Critical Guardrails
+1. **Mode.** Stay in `dry_run` for local practice. Bitget's demo environment uses its own demo keys. `live` can send real orders. Local practice needs no API keys.
+2. **Records.** Check the balance and Trade Journal. If nothing happens, check whether prices are updating. Sometimes the rules simply wait.
+3. **Risk.** A stop order may fill at a worse price than planned. The 42% drawdown threshold pauses new trades. Losses can exceed it.
 
-![Web Console 4-Language Guide](docs/assets/console-guide-4lang.svg)
+[Open the four-language dashboard map](docs/assets/console-guide-4lang.svg). The interface supports Chinese and English. The guide also covers Traditional Chinese and Japanese.
 
-> The live `:8098` UI has a native **`中文 / EN`** toggle in the top-right corner.
+<details>
+<summary>Checks for people who already use a live account</summary>
 
-1. **Server Region**: Mainland China cannot reach `api.bitget.com` directly. Use a Tokyo or Singapore VPS (1 vCPU / 1 GB RAM is sufficient; peak memory `< 384 MB`).
-2. **Minimum Capital & Sub-Account Isolation**: Due to Bitget minimum notional rules (`5–15 U`) coupled with `2%` risk sizing, start live testing only in a **dedicated sub-account with `>= 150–200 USDT`** (after paper testing). **Never enable Withdraw permission on your API key**, and do not mix manual trades in the same sub-account.
-3. **Withdrawal Rebaseline**: After taking profits out, **ALWAYS click `Rebaseline Peak` (提本重置高水位)** immediately so the withdrawal is not mistaken for a `42%` equity drawdown halt.
+- Keep strategies and manual trades separate. Disable withdrawal permissions on API keys. Never share keys, login tokens or raw logs.
+- Check positions and stop orders at the exchange. The program checks protection about every 25 seconds. Delays and outages can leave gaps.
+- A withdrawal can look like a loss. Reconcile transfers, positions and actual losses before using **Rebaseline Peak** to account for a change in capital.
 
----
+</details>
 
-## 6. Permanently Free · Toast & Open Compute Pool (A + B)
+## More information
 
-Maintained independently by **`advast · ace.lc`** — permanently free, no paid courses, no signal groups.
+[Backtest report](docs/BACKTEST_REPORT.md) · [Strategy rules](docs/STRATEGY_GUIDE.md) · [Operations](docs/PLAN_A_ARCHITECTURE.md) · [Lessons from the previous system](docs/BITGET_LIVE_LESSONS.md) · Technical notes are in Chinese.
 
-- **🥂 A · Celebration Toast**: If this codebase saves you from a reckless liquidation or accompanies a clean trend win, feel free to share a celebratory on-chain toast upon withdrawal.
-- **⚡ B · Open Alpha Compute Pool (Genesis Backers)**: Supports tick-level market archives, Monte Carlo compute, and upcoming **Binance / OKX adapters**. Open an Issue with your TxHash tail to join the permanent Genesis Backers wall.
-  - `USDT / USDC (TRC20)`: `[TRC20_ADDRESS_PLACEHOLDER]`
-  - `USDT / USDC (Arbitrum / BSC / ERC20)`: `[EVM_ADDRESS_PLACEHOLDER]`
-- **💎 Fee-Rebate Placeholders (Zero-Cost Support)**: Bitget `[BITGET_REF_LINK_PLACEHOLDER]` | Binance `[BINANCE_REF_LINK_PLACEHOLDER]` | OKX `[OKX_REF_LINK_PLACEHOLDER]`
+Help by reporting reproducible issues with personal information removed in [Issues](https://github.com/advast/aitrade-open-1/issues) or by reviewing a translation. The author offers no paid courses, trading signals or paid groups.
 
----
+Support for the author, data storage or computing costs is optional. No payment is required to download or use the project.
 
-## 7. License & Disclaimer
+The [license](LICENSE) permits personal study, research, simulation and trading with your own funds under its terms. It prohibits resale, paid deployment, other specified commercial uses and use by Anthropic or Claude.
 
-Dual-locked under [LICENSE](LICENSE): **`MITNC-1.0` (Anti-Anthropic/Claude) + Non-Commercial Anti-Resale**. **Personal live trading with your own capital is explicitly permitted and exempted.** Perpetual futures carry extreme risk of total loss; nothing here constitutes investment advice.
+For education and research only. Backtests and paper trades cannot predict future returns. Live futures trading can cost you your entire balance.

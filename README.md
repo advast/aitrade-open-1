@@ -15,182 +15,188 @@
 
 <img src="docs/assets/hero-banner.svg" alt="AiTrade Plan-A Hero Banner" width="100%" />
 
-**永久免费开源 · 严禁倒卖（若您付费购得本项目，请立即申请退款并举报倒卖者）**
-
-*作者：`advast · 可闻奇门` · [https://ace.lc](https://ace.lc) · 本文仅供量化工程学习与研究，不构成投资建议*
+**源码永久免费公开 · 严禁倒卖**  ·  [advast · 可闻奇门 · ace.lc](https://ace.lc)
 
 </div>
 
----
+**第一次打开，会动用真钱吗？** AiTrade [Plan-A] 会按写好的规则，自动买卖 Bitget 的加密货币合约。合约跟着价格涨跌结算盈亏。刚下载的程序默认用 1,000 USDT 的模拟资金练习，不向交易所发真实订单。USDT 是这里计算余额的单位。
 
-## 一、为什么开源它？以及你能直接获得什么
+如果你在横幅上看到了 **+65.3%**，请同时看两个数字。那次模拟中，账户曾从高点跌去 **34.9%**。另一场只看 12 个币种的模拟，最后亏了 **15.9%**。实盘会动用真钱，可能损失全部本金。
 
-在 [《用〈太乙神数〉给自动交易系统开刀》](https://ace.lc/zh-cn/2026/12/24/taiyi-ai-quant-review/) 这篇复盘文发布后，很多朋友留言问：**“能不能真的把完整可运行的交易系统开源出来，让大家亲手跑一遍？”**
+[看四语互动教程](https://ace.lc/zh-cn/2026/12/28/aitrade-plan-a-open-source-guide/) · [读完整回测报告](docs/BACKTEST_REPORT.md) · [回顾这个项目的由来](https://ace.lc/zh-cn/2026/12/24/taiyi-ai-quant-review/)
 
-今天，我们兑现承诺——将这套打磨成熟、与复盘档案同源的 **`AiTrade [Plan-A]` 双引擎融合全自动合约交易系统（纯净 `.NET 10` 完整源码 + 零外部运行时依赖 + 中英双语控制台 + 一键回测工具）永久免费开源**。
+## 先选你想看的结果
 
-### 你能从本项目直接获得什么？
-1. **零成本跑通机构级自动交易系统**：无黑盒 DLL、无月租、无抽成，从 Bitget V2 签名下单到 25 秒整仓硬止损巡检，每一行代码完全透明可控。
-2. **彻底实现 7×24 盯盘自由，执行不费脑**：每 15 分钟自动扫描全市场、双门控自动过滤大盘牛熊、按 `2%` 风险自动算仓、自动挂交易所整仓 `mark_price` `pos_loss` 硬止损、浮盈 `1.5R` 自动推保本、`3.0R` 自动启动吊灯追踪止盈。让你告别熬夜盯 K 线和情绪化扛单，把交易变成省心的自动化纪律。
-3. **默认零风险模拟盘起步 + 一条命令自证回测**：开箱默认 `"trading_mode": "dry_run"`（本地 1,000 U 模拟盘）并强制令牌登录防裸奔；附带 `tools/AiTrade.Backtest`，30 秒即可自己拉公开 K 线跑出完整回测与蒙特卡洛结果。
+- **想看过去会怎样？** 让程序按照过去的价格模拟买卖，这叫**回测**。不需要交易所账户或密钥。下面先试这个。
+- **想看今天会怎样？** 让程序跟着现在的价格记一笔虚拟账，这叫**模拟盘**。按后面的安装步骤打开面板即可。
+- **只想看懂报告？** 可以直接读下表，不用装软件。
 
-> 🎬 **不想读长文档？** 点击直达 [**`ace.lc` 16:9 / 9:16 互动视频感教程（播放器内置简/繁/英/日四语切换）**](https://ace.lc/zh-cn/2026/12/28/aitrade-plan-a-open-source-guide/)，一分钟看懂原理与部署。
+## 两次测试，为什么一次赚、一次亏？
 
----
+两次都从 1,000 USDT 开始，各测 90 天。表中日期按世界时（UTC）计算，年份均为 2026 年。
 
-## 二、盈利预期与全成本回测验证（拒绝暴富滤镜）
+| 币种数 | 日期 | 盈亏 | 最大回撤 |
+| --- | --- | ---: | ---: |
+| 325 | 09/23 至 12/22 | +65.3% | 34.9% |
+| 12 | 09/29 至 12/28 | −15.9% | 30.8% |
 
-![90 天全成本净值与双门控消融验证](docs/assets/equity-ablation.svg)
+**两次测试换了币种，也换了日期。** 只看这两次结果，无法确定是哪个因素造成的。换个时间再跑，数字也可能不同。
 
-先说大白话真相——**这不是躺赚印钞机，而是一套经得起成本与消融检验的趋势纪律系统**：
-- **325 币 · 90 天实跑基准**（`2026-09-23 ~ 2026-12-22`，含双边 `0.06%` 手续费、动态滑点与 `8h` 资金费）：**`+65.3%`**（`PF = 1.30`，`208` 笔），剔除前 3 大盈利单后仍净赚 **`+107.7 U`**；
-- **大盘双门控消融对照**：去掉 `24h 广度 + BTC 4H` 双门控后，收益暴跌至 **`+8.1%`**，最大回撤升至 **`41.9%`**，剔除前 3 大盈利单反而亏损 **`-319.5 U`**；
-- **必须正视的痛点**：历史最大回撤 **`34.9%`**，震荡期会连续小止损磨损。**静态死守 12 个主流老币（`--preset core12`）90 天为 `-15.9%`**——说明**全市场动态选币**才是轨道 A 的核心 Alpha 来源！
-
-![蒙特卡洛预期衰减与逐月分布](docs/assets/monte-carlo-expectation.svg)
-
-> **10,000 次蒙特卡洛理性预期锚点（单笔期望打 35% 折扣后复利合成）**：90 天中位收益 **`+29.2%`**（核心区间 `-1.0% ~ +68.0%`，亏本概率 `25.8%`，中位最大回撤 `27.4%`）。请务必按打折后的区间管理资金和心态。
-
-📄 完整拆解与参数说明：[docs/BACKTEST_REPORT.md](docs/BACKTEST_REPORT.md) ｜ [docs/STRATEGY_GUIDE.md](docs/STRATEGY_GUIDE.md) ｜ [docs/PLAN_A_ARCHITECTURE.md](docs/PLAN_A_ARCHITECTURE.md)
+**怎样理解“最大回撤”？** 假设余额从 1,000 涨到 1,200，再跌到 900。从高点少了 300，除以 1,200 就是 25%。整段时间里，按这个方法算出的最大跌幅就是最大回撤。即使最后赚钱，中间也可能跌得很深。
 
 <details>
-<summary><b>🔬 点击展开：一条命令自己拉公开 K 线复现回测（无需 API Key）</b></summary>
+<summary>看懂横幅里的 PF、+29.2% 和 −319 U</summary>
+
+- **PF 1.30** 表示这次回测中，赚钱的单子合计每赚 1.30 USDT，亏钱的单子合计就亏了约 1 USDT。
+- **+29.2%** 来自另一项实验。把 208 笔模拟交易的结果反复抽取，假设平均每笔少赚 35%，模拟 10,000 次。把结果从低到高排，中间的数是 +29.2%。其中 **25.8%** 的模拟最后亏钱。这个比例只描述这组假设。
+- **−319 U** 用了两个条件。先关掉第二套规则里的两道市场检查，再从已平仓的交易里扣掉最赚钱的三笔，剩下的交易合计亏了约 319 USDT。
+
+[打开资金变化图](docs/assets/equity-ablation.svg) · [打开重复模拟图](docs/assets/monte-carlo-expectation.svg)
+
+</details>
+
+## 在电脑上试一次回测
+
+先安装 [Git](https://git-scm.com/downloads) 和 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)。电脑需要能访问 Bitget 的公开行情。打开终端，第一次先下载项目。
 
 ```bash
-# 30 秒极速体验档（12 个代表性币种，自动缓存至 storage/backtest_cache）
-dotnet run --project tools/AiTrade.Backtest -c Release -- --preset core12 --days 90
+git clone https://github.com/advast/aitrade-open-1.git
+cd aitrade-open-1
+```
 
-# 全市场无偏复现档（自动断点续传拉取全市场合规永续合约）
-DOTNET_GCHeapHardLimit=0x60000000 \
+进入项目目录后，运行下面这条命令。它默认挑 12 个币种，用最近 90 天的价格测试。
+
+```bash
+dotnet run --project tools/AiTrade.Backtest -c Release -- --preset core12 --days 90
+```
+
+**跑完先找 `Baseline` 这一行。** `Ret` 看最后赚亏多少，`MaxDD` 看中途从高点最多跌了多少，`Trades` 看完成了几笔。上方 `Symbols` 显示实际加载的币种数，`Eval` 显示日期。如果出现 `Skipping`，先看哪些数据没下载成功。
+
+<details>
+<summary>想测试更多币种，或把报告保存下来？</summary>
+
+用下面的命令扫描当前符合条件的合约。第一次下载需要更久。币种数量随市场变化，不能保证刚好是 325 个。
+
+```bash
 dotnet run --project tools/AiTrade.Backtest -c Release -- --universe all --days 90
 ```
 
+要保存结果，在任一回测命令末尾加 `--out-json ./my_report.json`。行情缓存在 `storage/backtest_cache/`。遇到连接错误，先检查网络能否访问 [Bitget 公共时间接口](https://api.bitget.com/api/v2/public/time)，无需填写密钥。
+
 </details>
 
----
+## 程序怎么决定买卖？
 
-## 三、🤖 复制即用：AI 一键代部署提示词
+“双引擎”指两套规则一起工作。程序每 15 分钟检查一次市场。
 
-如果你平时用 **Cursor / Codex / Gemini CLI / ChatGPT 等 AI 助手**，直接把下面整段提示词复制发给它（填入你的海外 VPS SSH 登录信息），让 AI 帮你 2 分钟搞定安全部署：
+1. **看交易活跃的币。** 第一套规则留意价格是否冲出之前的范围，也会判断冲高后又跌回来的情况。代码中叫 `LSSB`。
+2. **先看大盘，再找涨跌明显的币。** 第二套规则先数过去一天有多少币在涨，再看比特币最近几段 4 小时的走势。方向不合适，就暂停这一方向的新交易。这两道检查叫“双门控”，只管第二套规则。
 
-> ⚠️ 注：本项目采用 `MITNC-1.0` 协议，**禁止 Anthropic / Claude / Claude Code 读取或使用本仓库**，请使用其他允许的 AI 工具协助部署。
+**程序怎样计算买多少？** 假设账户里有 1,000 USDT，程序先按默认的 2% 算出每笔计划承受的损失是 20 USDT，再根据买入价和止损价的距离算出数量。价格跳动时，即使设置了止损，实际损失也可能更大。
 
-```text
-请帮我在一台海外 Linux VPS（SSH: user@your-vps-ip，端口 22）上安全部署开源量化项目 https://github.com/advast/aitrade-open-1 ，并严格遵守以下要求：
-1. 先测试 VPS 是否能直连 https://api.bitget.com/api/v2/public/time（若无法直连立即提醒我更换东京/新加坡 VPS）。
-2. 检查并确保已安装 git 与 Docker Compose v2（docker compose version）。
-3. 将仓库克隆至 /opt/aitrade-open-1，确认 config/default_config.json 中 "trading_mode" 为 "dry_run"（默认本地模拟盘，切勿帮我改成 live）。
-4. 确认 docker-compose.yml 中端口仅绑定 "127.0.0.1:8098:8098"（严禁绑定 0.0.0.0:8098 裸露到公网），并确认 AITRADE_REQUIRE_LOCAL_AUTH=true。
-5. 执行 docker compose up -d --build 启动容器，等待 /health 返回 ok:true。
-6. 从容器日志或 /opt/aitrade-open-1/storage/secrets/admin.token 读取自动生成的管理员登录令牌并展示给我（提醒我妥善保管、切勿外泄）。
-7. 最后输出我在本地电脑终端直接运行的一键 SSH 隧道命令：ssh -N -L 8098:127.0.0.1:8098 user@your-vps-ip ，并提醒我浏览器打开 http://127.0.0.1:8098 登录体验模拟盘。
-```
+## 跟着现在的行情开模拟盘
 
----
+已有上面的项目目录就不用再下载。下面两种安装方式选一种。首次体验请用新目录，旧目录中保存的配置可能覆盖默认设置。启动前打开 `config/default_config.json`，确认 `trading_mode` 写的是 `dry_run`。如果文件缺失或模式不对，先别启动。
 
-## 四、两套折叠式手动部署教程
+<details>
+<summary>方式一 · 用 Docker 启动面板</summary>
 
-<details open>
-<summary><b>🐳 方式一（强烈推荐小白 · 3 分钟搞定）：Docker Compose v2 一键部署</b></summary>
+安装 [Docker 和 Compose](https://docs.docker.com/compose/install/)，在项目目录运行以下命令。只用 Docker 时，无需另外安装 .NET SDK。
 
 ```bash
-# 1. 确认已安装 Docker 与 Compose v2
-docker --version && docker compose version
-
-# 2. 克隆纯净开源仓库
-git clone https://github.com/advast/aitrade-open-1.git
-cd aitrade-open-1
-
-# 3. (可选) 复制并自定义环境变量，不配则首次启动自动生成随机登录密码
-cp config/.env.example .env && chmod 600 .env
-
-# 4. 一键构建启动（默认 dry_run 模拟盘，仅绑定宿主机 127.0.0.1:8098）
+docker compose version
 docker compose up -d --build
-
-# 5. 查看启动横幅与自动生成的管理员登录令牌
-docker compose logs aitrade | head -n 30
-
-# 6. 在【你自己的本地电脑】终端执行 SSH 隧道，随后浏览器访问 http://127.0.0.1:8098
-ssh -N -L 8098:127.0.0.1:8098 root@你的海外VPS_IP
+docker compose ps
 ```
+
+在运行程序的电脑上打开 [健康检查](http://127.0.0.1:8098/health)。看到 `"ok":true` 代表服务已响应。首次启动可能要等一会儿。
+
+首次使用默认配置时，在自己的终端运行 `docker compose exec aitrade cat /app/storage/secrets/admin.token` 查看登录口令。只在自己的浏览器里输入。启动日志也可能包含口令，请勿分享。
+
+打开 [本地面板](http://127.0.0.1:8098)，登录后确认顶部显示 **模拟盘 Dry-Run**。想停止本地模拟，在同一目录运行 `docker compose stop`。
 
 </details>
 
 <details>
-<summary><b>⚙️ 方式二（极客 / 1G 内存轻量机原生运行）：C# .NET 10 源码编译 & systemd 守护</b></summary>
+<summary>方式二 · 在 Linux 上使用 .NET 10 和 systemd</summary>
+
+适用于新的 Linux 安装。需要 Git、make、.NET 10 SDK，且 `/usr/bin/dotnet` 可用。以下命令假设项目已放在 `/opt/aitrade-open-1`，当前用户能在该目录编译，并有 sudo 权限。
 
 ```bash
-# 1. Ubuntu/Debian 安装 .NET 10 SDK（以微软官方安装脚本为例）
-wget https://dot.net/v1/dotnet-install.sh -O dotnet-install.sh
-bash dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet
-ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet
-dotnet --version
-
-# 2. 克隆仓库并跑通全部单元测试
-git clone https://github.com/advast/aitrade-open-1.git /opt/aitrade-open-1
+(
+set -e
 cd /opt/aitrade-open-1
+/usr/bin/dotnet --version
 make test
-
-# 3. 编译 Release 发布包并验证健康状态
 bash deploy/publish-release.sh
-cp config/.env.example .env && chmod 600 .env
-
-# 4. 创建低权限运行用户并配置 systemd 守护进程（内存上限 512M）
-sudo useradd -r -s /usr/sbin/nologin aitrade || true
-sudo chown -R aitrade:aitrade /opt/aitrade-open-1
-sudo cp deploy/aitrade.service /etc/systemd/system/aitrade.service
+id aitrade >/dev/null 2>&1 || sudo useradd --system --user-group --shell /usr/sbin/nologin aitrade
+sudo install -d -m 700 -o aitrade -g aitrade storage
+sudo install -m 644 deploy/aitrade.service /etc/systemd/system/aitrade.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now aitrade.service
+sudo systemctl status aitrade.service --no-pager --lines=0
+)
+```
 
-# 5. 检查健康状态与查看自动生成的管理员令牌
-curl -s http://127.0.0.1:8098/health
-sudo cat /opt/aitrade-open-1/storage/secrets/admin.token
+在服务器的私人终端运行 `sudo cat /opt/aitrade-open-1/storage/secrets/admin.token` 查看首次生成的口令。停止模拟可用 `sudo systemctl stop aitrade.service`。
+
+</details>
+
+<details>
+<summary>装在远程服务器上，怎么从自己的电脑打开？</summary>
+
+保留默认的本机访问限制。在自己的电脑上运行下面这行，把 `user` 和 `server.example` 换成实际的用户名和地址。
+
+```bash
+ssh -N -L 8098:127.0.0.1:8098 user@server.example
+```
+
+让这个终端保持打开，再访问 [本地面板](http://127.0.0.1:8098)。如果电脑上已经启动了另一套面板，先确认自己连的是哪一套。
+
+</details>
+
+<details>
+<summary>请 AI 帮忙安装时，可以复制这段话</summary>
+
+请使用[许可协议](LICENSE)允许的工具。不要把密码、私钥或登录口令填进提示词。
+
+```text
+请在新目录安装 https://github.com/advast/aitrade-open-1 ，只运行本地模拟盘。
+先确认 Git、Docker Compose 和 Bitget 公开行情可用。不要覆盖已有服务或数据。
+检查 config/default_config.json 中 trading_mode 为 dry_run，且没有旧运行配置。
+保留 127.0.0.1:8098 和 AITRADE_REQUIRE_LOCAL_AUTH=true。不要接入交易所账户。
+用 docker compose up -d --build 启动。检查 /health，报告服务是否可用。
+只告诉我如何在自己的终端查看口令。不要读取或输出密钥、口令或启动日志。
+若部署在远程服务器，给出 SSH 隧道示例。
 ```
 
 </details>
 
----
+## 登录后先看哪里？
 
-## 五、Web 控制台四语导览 & 三步安全上车 + 三大必读排雷
+1. **看模式。** `dry_run` 用本地模拟资金。Bitget 交易所模拟环境另需专用模拟密钥。`live` 可能发出真实订单。初次练习保持 `dry_run`，不用填任何密钥。
+2. **看余额和记录。** 在“成交与操盘记录”里核对每笔模拟交易。暂时没有交易时，先看行情时间是否更新，条件未满足也会等待。
+3. **看风险。** 止损是价格到达设定位置时尝试退出。它不能保证按指定价成交。默认从高点跌去 42% 时暂停新开仓，已有持仓仍可能继续亏损。
 
-![Web 控制台四语全景导览图](docs/assets/console-guide-4lang.svg)
+[放大查看面板四语对照图](docs/assets/console-guide-4lang.svg) · 面板可切换中文和英文，图解与教程另有繁体中文和日语。
 
-> 右上角内置 **`中文 / EN`** 实时切换按钮，上图提供 **简 / 繁 / English / 日本語** 五大核心区域对照。
+<details>
+<summary>已有真实账户的读者需要核对什么？</summary>
 
-### 三步零焦虑上车路径
-1. **第 1 步（本地模拟盘 `dry_run`）**：启动即默认 1,000 U 本地模拟盘，观察 3–7 天信号节奏、双门控开关与日志状态。
-2. **第 2 步（Bitget 官方模拟盘 `PapTrading=1`）**：在【API 密钥】弹窗录入模拟盘 Key 并选择 `PapTrading=1`，真实验证交易所 `pos_loss` 整仓止损挂单链路。
-3. **第 3 步（独立子账户小资金实盘）**：确认无误后切回 `0 = Live` 并小资金运行。
+- 把不同策略和手动交易分开，避免程序误读持仓。不要给接口密钥开启提币权限，也不要把密钥、登录口令或完整日志发给别人。
+- 在交易所核对真实持仓和止损单。程序约每 25 秒检查一次保护单。断网、成交延迟或价格跳动都可能造成损失。
+- 如果提走资金，程序可能把余额降低当作亏损。先核对出入金、持仓和真实盈亏，确认是资金变动后，再使用“提本重置高水位”更新计算基准。
 
-### 三大实盘必读排雷（少踩一个坑就能省下真金白银）
-1. **服务器地域**：中国大陆网络无法直连 `api.bitget.com`，推荐部署在**东京 / 新加坡**等海外轻量 VPS（**1 核 1G 即可**，运行时内存峰值 `< 384 MB`）。
-2. **起步资金与独立子账户**：受 Bitget 最小下单额（`5~15 U`）与 `2%` 以损定量联动影响，实盘建议在**独立 Bitget 子账户**投入 **`>= 150~200 USDT`** 体验（先跑满模拟盘）；**严禁同账户人工混单**，**API Key 严禁勾选「提币」权限**，并务必绑定 VPS IP 白名单。
-3. **提现防误熔断**：实盘盈利提现或调整本金后，**必须立即在面板右上角点击「提本重置高水位 / Rebaseline Peak」**，否则出金会被误判为净值暴跌从而触发 `42%` 回撤熔断停机！
+</details>
 
----
+## 继续了解这个项目
 
-## 六、永久开源声明 & 庆功善缘 / 公开算力池（A + B）
+[完整回测报告](docs/BACKTEST_REPORT.md) · [策略规则与参数](docs/STRATEGY_GUIDE.md) · [部署与接口](docs/PLAN_A_ARCHITECTURE.md) · [旧版实盘教训](docs/BITGET_LIVE_LESSONS.md)
 
-本系统由 **`advast · 可闻奇门` ([ace.lc](https://ace.lc))** 独立研发，**永久免费开源，不卖课、不带单、不建收费群**。如果你用得顺手，以下是零成本双赢与锦上添花的两种支持方式：
+**支持项目。** 代码免费下载，严禁倒卖。欢迎在 [Issues](https://github.com/advast/aitrade-open-1/issues) 提交去掉个人信息的复现步骤，或帮忙校对四语教程。作者不出售课程、不带单，也没有收费群。
 
-### 🥂 A · 顺势留余 · 庆功酒通道
-交易之道讲究「孤阴不生，顺势留余」。如果这套工程底座帮你避开了一次扛单爆仓，或是陪你吃下了一段酣畅淋漓的趋势波段——欢迎在提现庆功时，随喜请作者喝一杯链上庆功酒，既是给自己的实盘账户讨个「长虹留余」的好彩头，也是在开源世界结下一份善缘。
+请作者喝杯“庆功酒”或分担行情存储与回测算力费用，完全自愿。本文没有收款地址，下载和使用程序都无需向作者转账。
 
-### ⚡ B · 共建公开 Alpha 算力池（Genesis Backers）
-作者实盘自给自足。本仓库设立链上赞助池，专项用于覆盖全市场 Tick 级历史数据存储、万次蒙特卡洛回测服务器算力，以及下一阶段 **Binance / OKX 多交易所适配器**的开源推进。赞助后欢迎在 GitHub Issue 留下 **TxHash 尾号与昵称**，永久铭刻于仓库《Genesis Backers 创世致谢榜》。
+**使用范围。** 个人学习、研究、模拟交易和使用本人资金交易等用途须遵守 [许可协议](LICENSE)。禁止倒卖、收费代部署及协议列明的其他商用方式，禁止 Anthropic 和 Claude 使用本项目。
 
-- **USDT / USDC (`TRC20`)**：`[TRC20_ADDRESS_PLACEHOLDER]`
-- **USDT / USDC (`Arbitrum / BSC / ERC20`)**：`[EVM_ADDRESS_PLACEHOLDER]`
-
-### 💎 零成本支持：交易所手续费减免通道（占位）
-高频趋势策略最大的隐形敌人是手续费磨损。正准备开设独立子账户的朋友可通过以下通道占位链接获取手续费减免（作者后续更新）：
-- **Bitget 专属减免通道（本系统原生支持）**：`[BITGET_REF_LINK_PLACEHOLDER]`（邀请码：`[BITGET_CODE]`）
-- **Binance 币安备用减免通道**：`[BINANCE_REF_LINK_PLACEHOLDER]`（邀请码：`[BINANCE_CODE]`）
-- **OKX 欧易备用减免通道**：`[OKX_REF_LINK_PLACEHOLDER]`
-
----
-
-## 七、开源协议与免责声明
-
-- **双锁协议 ([LICENSE](LICENSE))**：采用 **`MITNC-1.0` 反 Anthropic 全量封杀条款 + 非商用防倒卖协议**。**明确豁免并允许个人/研究团队免费下载修改并使用自有资金运行模拟盘与实盘**；严禁倒卖、付费代部署、收费 SaaS/社群包装，并严禁 `Anthropic, PBC` / `Claude` / `ClaudeBot` 读取、训练或使用本仓库（另见 `robots.txt` 与 `.aiexclude`）。
-- **风险与免责**：加密货币永续合约具有极高亏损乃至归零风险。本项目不构成任何投资、财务或法律建议，使用者自行承担一切交易结果与运维风险。
+本文供学习和研究。回测和模拟盘都不能预测将来的收益，合约交易可能损失全部本金。

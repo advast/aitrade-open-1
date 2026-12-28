@@ -1,11 +1,13 @@
 # Plan-A 双引擎融合策略技术规格、接口契约与实盘运维规范
 
+**这份文档给维护程序的人看。** 第一次使用，请先读[如何只用模拟资金运行](../README.md)。如果之前用过同一目录，先检查已保存的运行模式。原有运行设置可能覆盖下载时的默认值。
+
 ## 1. 系统标识与运行边界
 
 | 维度 | `Plan-A`（开源双引擎融合标准档） |
 | --- | --- |
 | 系统标签 (`plan_tag`) | `Plan-A` |
-| 默认运行模式 | `dry_run`（本地 1,000 U 模拟盘，安全零风险起步） |
+| 默认运行模式 | `dry_run`（本地 1,000 U 模拟盘，本地记账，不发真实订单） |
 | 默认监听地址 | `http://127.0.0.1:8098`（容器默认仅绑定宿主机回环） |
 | 鉴权策略 | 默认 `AITRADE_REQUIRE_LOCAL_AUTH=true`（留空 `AITRADE_ADMIN_TOKEN` 时自动生成随机令牌至 `storage/secrets/admin.token`） |
 | 浏览器 Cookie | `aitrade_plana_session`（`HttpOnly + SameSite=Strict`） |
@@ -29,7 +31,7 @@
 
 ## 3. REST 与 SSE 接口清单
 
-默认开启 `AITRADE_REQUIRE_LOCAL_AUTH=true`：**无论本机、Docker 还是反向代理请求**，均必须通过 `Authorization: Bearer <token>` 或登录 Cookie（`aitrade_plana_session`）鉴权。反代场景校验 `X-Forwarded-For` 全链路、以及 `X-Real-IP` / `CF-Connecting-IP` / `Forwarded` 头，杜绝伪造头绕过。
+默认开启 `AITRADE_REQUIRE_LOCAL_AUTH=true`：**下表中标记为“需鉴权”的接口，无论请求来自本机、Docker 还是反向代理**，均必须通过 `Authorization: Bearer <token>` 或登录 Cookie（`aitrade_plana_session`）鉴权。反代场景校验 `X-Forwarded-For` 全链路、以及 `X-Real-IP` / `CF-Connecting-IP` / `Forwarded` 头，降低因错误信任代理头而放行请求的风险。
 
 | 方法 | 路径 | 鉴权 | 功能说明 |
 | --- | --- | :---: | --- |
@@ -52,9 +54,11 @@
 
 ---
 
-## 4. 双引擎融合 (`combo_lssb`) 无偏验证基准
+## 4. 双引擎融合 (`combo_lssb`) 早期测试记录
 
-基于 Bitget `USDT-FUTURES` 全市场 `325` 个合规永续合约 90 天真实 `15m` K 线（零未来函数、双边 `0.06%` Taker 费率、动态 Tick 滑点、`8h` 资金费）：
+> **早期测试记录，226 笔。** 本节保留早期的滑点设置和指标准备期。首页引用的是另一轮 208 笔的测试。请看[两次测试的区别](BACKTEST_REPORT.md)，不要把两组数字拼在一起。
+
+基于 Bitget `USDT-FUTURES` 全市场 `325` 个合规永续合约 90 天真实 `15m` K 线（每次成交按 `0.06%` Taker 费率、动态 Tick 滑点、`8h` 资金费）：
 - **`Plan-A` 标准档 (`risk_pct = 2.0%`)**：90 天净收益 **`+50.5%`**（双倍滑点压力下 **`+45.6%`**），最大回撤 **`36.8%`**，`PF = 1.257`，总交易 `226` 笔（多 `107` / 空 `119`）；
 - **跨月稳定性**：10 月 **`+0.4%`** / 11 月 **`+24.7%`** / 12 月 **`+27.4%`**（剔除前 3 大盈利单后仍净利 **`+198.9 U`**）；
 - **大盘双门控消融**：移除双门控后 90 天净收益从 **`+50.5%`** 恶化至 **`-27.8%`**。
@@ -64,16 +68,11 @@
 ## 5. 部署、独立运行与故障处理规程
 
 ### 5.1 Docker Compose v2 或原生 `systemd` 部署
-1. **Docker Compose v2（推荐）**：直接执行 `docker compose up -d --build`，通过 `docker compose logs aitrade` 获取自动生成的登录令牌，并在本地使用 SSH 隧道 `ssh -N -L 8098:127.0.0.1:8098 user@your-vps-ip` 访问。
-2. **原生 `.NET 10` + `systemd` 部署**：
-   ```bash
-   cp config/.env.example .env && chmod 600 .env
-   bash deploy/publish-release.sh
-   sudo cp deploy/aitrade.service /etc/systemd/system/aitrade.service
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now aitrade.service
-   curl -s http://127.0.0.1:8098/health
-   ```
+安装步骤、服务账户和项目路径见[入门指南](../README.md)。Docker 和原生服务都默认用 8098 端口，同一台机器上选择一种即可。
+
+1. 确认使用仓库自带的 `config/default_config.json`，文件可读且 `trading_mode` 为 `dry_run`。如果有 `storage/runtime_config.json`，核对里面的模式。配置缺失或模式拼错时不要假定仍处于模拟盘。
+2. 首次启动后访问 `http://127.0.0.1:8098/health`。服务有响应不代表已验证交易模式，请再登录面板核对。远程访问可用 `ssh -N -L 8098:127.0.0.1:8098 user@server.example`。
+3. 未另设口令时，在自己的终端查看 `storage/secrets/admin.token`。启动日志可能包含登录口令。不要把原始日志发给他人或粘贴到 Issue。
 
 ### 5.2 实盘红线与常见故障恢复
 1. **严禁同子账户混单**：不得与其他自动化策略或人工高频重仓单共用同一 Bitget 子账户；

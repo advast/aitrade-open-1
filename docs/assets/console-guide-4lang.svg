@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <desc>示意图。先看顶部的模拟模式，再看账户余额、持仓和操盘记录。实际面板支持中文和英文。</desc>
   <rect width="1280" height="720" rx="16" fill="#070a12"/>
   <rect x="1" y="1" width="1278" height="718" rx="15" fill="none" stroke="rgba(245,196,81,0.22)"/>
 
@@ -86,7 +87,7 @@
 
     <!-- Positions Panel -->
     <rect x="0" y="198" width="560" height="114" rx="8" fill="#131822" stroke="#10b981" stroke-opacity="0.5"/>
-    <text x="14" y="222" fill="#e6edf5" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.5" font-weight="700">活跃持仓管理 &amp; 交易所端 pos_loss 整仓硬止损护盾</text>
+    <text x="14" y="222" fill="#e6edf5" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12.5" font-weight="700">持仓管理与交易所止损单（pos_loss）</text>
     <rect x="14" y="236" width="532" height="58" rx="6" fill="#1b2230"/>
     <text x="26" y="259" fill="#10b981" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">SOLUSDT LONG · 20.0U risk · 1.5R BE / 3R Trail</text>
     <text x="26" y="280" fill="#a7f3d0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">✓ 硬止损 pos_loss (mark_price)  |  [25%] [50%] [全平] [保本BE] [反手]</text>
@@ -148,17 +149,17 @@
     <g transform="translate(16,152)">
       <rect x="0" y="0" width="312" height="94" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"/>
       <circle cx="18" cy="18" r="10" fill="#f5c451"/><text x="18" y="22" fill="#070a12" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800" text-anchor="middle">2</text>
-      <text x="35" y="22" fill="#fde08a" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700">提本重置高水位（防出金误熔断！）</text>
-      <text x="14" y="42" fill="#b4bdd2" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">繁：出金獲利後務必重置，防誤觸 42% 熔斷</text>
-      <text x="14" y="60" fill="#93c5fd" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">EN: Click Rebaseline Peak after any withdrawal</text>
-      <text x="14" y="78" fill="#5ff5dc" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">日：出金後は必ず高値リセット（誤停止防止）</text>
+      <text x="35" y="22" fill="#fde08a" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700">出入金后，核对余额和回撤基准</text>
+      <text x="14" y="42" fill="#b4bdd2" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">繁：核對出入金與損益後再重設基準</text>
+      <text x="14" y="60" fill="#93c5fd" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">EN: Check transfers before Rebaseline Peak</text>
+      <text x="14" y="78" fill="#5ff5dc" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">日：入出金を確認してから基準を更新</text>
     </g>
 
     <!-- 3 -->
     <g transform="translate(16,258)">
       <rect x="0" y="0" width="312" height="94" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"/>
       <circle cx="18" cy="18" r="10" fill="#f5c451"/><text x="18" y="22" fill="#070a12" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800" text-anchor="middle">3</text>
-      <text x="35" y="22" fill="#e6edf5" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700">双引擎战术雷达（每15m自动扫）</text>
+      <text x="35" y="22" fill="#e6edf5" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700">两套规则每 15 分钟检查市场</text>
       <text x="14" y="42" fill="#b4bdd2" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">繁：軌道B 主流LSSB + 軌道A 雙門控龍頭</text>
       <text x="14" y="60" fill="#93c5fd" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">EN: Track B LSSB Majors + Track A Gated Leaders</text>
       <text x="14" y="78" fill="#5ff5dc" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">日：B軌道 主要LSSB + A軌道 2重ゲート強豪</text>
@@ -168,9 +169,9 @@
     <g transform="translate(16,364)">
       <rect x="0" y="0" width="312" height="94" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"/>
       <circle cx="18" cy="18" r="10" fill="#f5c451"/><text x="18" y="22" fill="#070a12" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800" text-anchor="middle">4</text>
-      <text x="35" y="22" fill="#a7f3d0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700">整仓硬止损护盾（25秒巡检）</text>
+      <text x="35" y="22" fill="#a7f3d0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="700">止损单检查（约每 25 秒一次）</text>
       <text x="14" y="42" fill="#b4bdd2" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">繁：pos_loss 標記價硬止損 · 一鍵保本 BE</text>
-      <text x="14" y="60" fill="#93c5fd" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">EN: mark_price pos_loss shield · 1-click BE</text>
+      <text x="14" y="60" fill="#93c5fd" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">EN: Check stop orders for the whole position</text>
       <text x="14" y="78" fill="#5ff5dc" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11">日：全量 pos_loss 逆指値 · ワンクリック建値</text>
     </g>
 
@@ -185,6 +186,6 @@
     </g>
   </g>
 
-  <text x="36" y="698" fill="rgba(180,189,210,0.55)" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12">安全访问建议：容器默认仅监听 127.0.0.1:8098，请通过 SSH 隧道本地访问，并保管好 storage/secrets/admin.token 登录令牌。</text>
+  <text x="36" y="698" fill="rgba(180,189,210,0.55)" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="12">界面示意，数字仅为示例。练习时确认顶部为 Dry-Run Paper，无需填写交易所密钥。</text>
   <text x="1244" y="698" fill="rgba(180,189,210,0.58)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" text-anchor="end">Free &amp; Open Source by advast (ace.lc) · 严禁倒卖</text>
 </svg>
