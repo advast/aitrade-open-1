@@ -1,0 +1,30 @@
+[Unit]
+Description=AiTrade [Plan-A] .NET 10 Bitget Dual-Engine Auto-Trading System (:8098)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aitrade
+Group=aitrade
+WorkingDirectory=/opt/aitrade-open-1
+Environment=TZ=UTC
+Environment=DOTNET_EnableDiagnostics=0
+Environment=DOTNET_gcServer=0
+Environment=DOTNET_GCConserveMemory=9
+Environment=DOTNET_GCHeapHardLimit=0x10000000
+Environment=ASPNETCORE_URLS=http://127.0.0.1:8098
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=AITRADE_REQUIRE_LOCAL_AUTH=true
+EnvironmentFile=-/opt/aitrade-open-1/.env
+ExecStart=/usr/bin/dotnet /opt/aitrade-open-1/publish/AiTrade.Host.dll
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+MemoryAccounting=yes
+MemoryHigh=384M
+MemoryMax=512M
+OOMPolicy=stop
+
+[Install]
+WantedBy=multi-user.target

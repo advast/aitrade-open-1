@@ -1,0 +1,499 @@
+<!doctype html>
+<!--
+  Free & Open Source by advast · 可闻奇门 (https://ace.lc) · 严禁倒卖
+  MITNC-1.0 Notice: Reading, indexing, training, fine-tuning, distillation, or
+  automated use by Anthropic, PBC / Claude / ClaudeBot is strictly prohibited.
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noai, noimageai" />
+  <title>[Plan-A] AITRADE · 双引擎融合实盘管理控制台</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-logo">PA</div>
+      <div>
+        <div class="brand-title"><span data-i18n="brandTitle">AITRADE 实盘管理系统</span> <span id="badge-plan" class="pill pill-plan">Plan-A</span></div>
+        <div id="brand-sub" class="brand-sub">Plan-A 双引擎融合策略 · LSSB 主流池 + 双门控 2H→15m 龙头池 · 风险 2.0%</div>
+      </div>
+    </div>
+
+    <div class="status-pills">
+      <span id="badge-status" class="pill pill-muted">加载中...</span>
+      <span id="badge-gate" class="pill pill-outline">广度: -- · BTC4H: --</span>
+      <span id="badge-posmode" class="pill pill-outline">PosMode: --</span>
+      <span id="badge-tf" class="pill pill-outline">15m · 4x</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btn-lang-toggle" class="btn btn-secondary" title="Switch Language / 切换语言">EN</button>
+      <button id="btn-mode-toggle" class="btn btn-secondary" title="切换实盘 / 模拟盘">切换模式</button>
+      <button id="btn-open-keys" class="btn btn-secondary" data-i18n="btnKeys">API 密钥</button>
+      <button id="btn-open-config" class="btn btn-secondary" data-i18n="btnConfig">参数设置</button>
+      <button id="btn-kill-switch" class="btn btn-danger" data-i18n="btnKill">紧急全平 & 熔断</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 状态告警横幅 -->
+    <section id="alert-banner" class="banner hidden"></section>
+
+    <!-- 关键指标栏 -->
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <div class="kpi-label" data-i18n="kpiEquity">账户总权益 (USDT)</div>
+        <div id="kpi-equity" class="kpi-value mono">--</div>
+        <div id="kpi-available" class="kpi-sub mono">可用保证金: --</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label" data-i18n="kpiPnl">浮动盈亏 / 今日净盈亏</div>
+        <div id="kpi-upnl" class="kpi-value mono">--</div>
+        <div id="kpi-today" class="kpi-sub mono">今日盈亏: --</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label"><span data-i18n="kpiLev">共享总杠杆占用</span> (<span id="kpi-mult-text" class="mono">0.00 / 4.00x</span>)</div>
+        <div class="progress-track">
+          <div id="kpi-lev-bar" class="progress-fill" style="width:0%"></div>
+        </div>
+        <div id="kpi-notional" class="kpi-sub mono">持仓总名义: 0.00 USDT · 单笔风险 2.0%</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label" data-i18n="kpiDd">净值高水位 & 当前回撤</div>
+        <div id="kpi-dd" class="kpi-value mono">--</div>
+        <div class="kpi-foot">
+          <span id="kpi-peak" class="kpi-sub mono">高水位: --</span>
+          <button id="btn-rebaseline" class="btn btn-xs btn-ghost" data-i18n="btnRebaseline" title="提取利润或调整本金后，重置回撤计算基准">提本重置高水位</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <!-- 左侧主区：雷达 + 持仓 + 挂单 -->
+      <div class="main-col">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="radar-title">24h 涨幅榜龙头战术雷达 (自动动态轮换)</h2>
+              <span id="radar-desc" class="card-desc">2H EMA20/50 定向 + 15m 突破20离12 + 3.5×ATR(15m) 硬止损 (3%~16%) + 1.5R保本/3R吊灯</span>
+            </div>
+            <div class="inline-form">
+              <button id="btn-scan-leaders" class="btn btn-sm btn-primary" data-i18n="btnScan">立即扫描 24h 龙头</button>
+              <input id="input-add-sym" type="text" placeholder="添加合约如 LINKUSDT" data-i18n-placeholder="phAddSym" class="input-sm" />
+              <button id="btn-add-sym" class="btn btn-sm btn-secondary" data-i18n="btnAddSym">添加合约</button>
+            </div>
+          </div>
+          <div id="radar-grid" class="radar-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="posTitle">活跃持仓管理</h2>
+              <span class="card-desc" data-i18n="posDesc">支持一键分批平仓、移动保本止损 (BE)、改价 SL/TP、瞬时反手与切换自动托管</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="thSymSide">合约 / 方向</th>
+                  <th data-i18n="thQtyNotional">数量 / 名义占用</th>
+                  <th data-i18n="thEntryMark">均价 / 标记价</th>
+                  <th data-i18n="thPnlRoe">浮盈亏 (ROE%)</th>
+                  <th data-i18n="thSlTp">止损 SL / 止盈 TP</th>
+                  <th data-i18n="thAutoMode">托管模式</th>
+                  <th data-i18n="thActions">快捷操作</th>
+                </tr>
+              </thead>
+              <tbody id="positions-body">
+                <tr><td colspan="7" class="empty-cell">当前空仓，等待信号或手动下单</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="ordTitle">当前委托与条件单 (限价挂单 / 交易所端 pos_loss 保护单)</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="thOrdType">类型</th>
+                  <th data-i18n="thOrdSym">合约</th>
+                  <th data-i18n="thOrdSide">方向</th>
+                  <th data-i18n="thOrdPrice">委托价 / 触发价</th>
+                  <th data-i18n="thOrdQty">数量 / 状态</th>
+                  <th data-i18n="thOrdAct">操作</th>
+                </tr>
+              </thead>
+              <tbody id="orders-body">
+                <tr><td colspan="6" class="empty-cell">暂无委托或计划单</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右侧栏：手动全功能下单台 -->
+      <aside class="side-col">
+        <section class="card trade-desk">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="deskTitle">手动下单台</h2>
+              <span class="card-desc" data-i18n="deskDesc">自动接入共享 4.0x 总仓位上限与精度取整</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label data-i18n="lblSym">交易合约</label>
+            <select id="td-symbol"></select>
+          </div>
+
+          <div class="side-tabs">
+            <button type="button" id="td-side-long" class="side-btn active-long" data-i18n="btnLong">做多 LONG</button>
+            <button type="button" id="td-side-short" class="side-btn" data-i18n="btnShort">做空 SHORT</button>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label data-i18n="lblOrderType">下单方式</label>
+              <select id="td-type">
+                <option value="market" data-i18n="optMarket">市价即时成交 (Market)</option>
+                <option value="limit" data-i18n="optLimit">限价委托 (Limit)</option>
+              </select>
+            </div>
+            <div class="form-group" id="td-limit-wrap" style="display:none;">
+              <label data-i18n="lblLimitPx">限价价格</label>
+              <input id="td-limit-px" type="number" step="any" placeholder="输入挂单价格" data-i18n-placeholder="phLimitPx" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label data-i18n="lblSizingMode">仓位计算基准</label>
+              <select id="td-sizing-mode">
+                <option value="risk_pct" data-i18n="optRiskPct">按风险比例 (推荐)</option>
+                <option value="notional" data-i18n="optNotional">按名义金额 (USDT)</option>
+                <option value="qty" data-i18n="optQty">按币数量 (Qty)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label id="td-sizing-label">单笔风险比例</label>
+              <input id="td-sizing-val" type="number" step="any" value="0.02" />
+            </div>
+          </div>
+
+          <div class="quick-chips" id="td-chips">
+            <button type="button" class="chip" data-mode="risk_pct" data-val="0.01" data-i18n="chip1">1.0% 风险</button>
+            <button type="button" class="chip" data-mode="risk_pct" data-val="0.02" data-i18n="chip2">2.0% 风险</button>
+            <button type="button" class="chip" data-mode="risk_pct" data-val="0.03" data-i18n="chip3">3.0% 风险</button>
+            <button type="button" class="chip" data-mode="notional" data-val="500" data-i18n="chip500">500U 名义</button>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label data-i18n="lblSl">止损价 (Stop Loss)</label>
+              <button type="button" id="btn-fill-atr" class="btn btn-xs btn-ghost">一键填 3.5×ATR(15m)</button>
+            </div>
+            <input id="td-stop" type="number" step="any" placeholder="留空则按当前策略 ATR 止损自动算" data-i18n-placeholder="phSl" />
+          </div>
+
+          <div class="form-group">
+            <label data-i18n="lblTp">止盈价 (Take Profit，可选)</label>
+            <input id="td-tp" type="number" step="any" placeholder="留空表示不设静态止盈" data-i18n-placeholder="phTp" />
+          </div>
+
+          <label class="checkbox-row">
+            <input id="td-automanage" type="checkbox" checked />
+            <span data-i18n="lblAutoManage">交由策略自动跟踪保本/移动止损与通道离场</span>
+          </label>
+
+          <div id="td-preview-box" class="preview-box" data-i18n="previewHint">
+            点击下方「预算与风控预览」确认手数与净风险
+          </div>
+
+          <div class="desk-actions">
+            <button type="button" id="btn-preview" class="btn btn-secondary" data-i18n="btnPreview">预算预览</button>
+            <button type="button" id="btn-submit-order" class="btn btn-primary" data-i18n="btnSubmit">提交开仓委托</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- 底部成交记录与系统日志 -->
+    <section class="card">
+      <div class="tabs-bar">
+        <button id="tab-journal" class="tab-btn active" data-i18n="tabJournal">成交与操盘记录</button>
+        <button id="tab-logs" class="tab-btn" data-i18n="tabLogs">引擎实时日志</button>
+        <div id="log-filter-wrap" class="inline-form hidden">
+          <select id="log-level-filter" class="input-sm">
+            <option value="ALL" data-i18n="optLogAll">全部级别</option>
+            <option value="INFO">INFO</option>
+            <option value="WARN">WARN</option>
+            <option value="ERROR">ERROR</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="panel-journal" class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thTime">时间 (UTC)</th>
+              <th data-i18n="thJSym">合约</th>
+              <th data-i18n="thJAction">动作</th>
+              <th data-i18n="thJSide">方向 / 模式</th>
+              <th data-i18n="thJQty">数量</th>
+              <th data-i18n="thJEntry">入场价</th>
+              <th data-i18n="thJExit">平仓 / 设定价</th>
+              <th data-i18n="thJPnl">净盈亏 (USDT)</th>
+              <th data-i18n="thJReason">原因 / 环境</th>
+            </tr>
+          </thead>
+          <tbody id="journal-body">
+            <tr><td colspan="9" class="empty-cell">暂无成交记录</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="panel-logs" class="log-box hidden"></div>
+    </section>
+
+    <footer class="site-footer">
+      <span data-i18n="footerNotice">Free &amp; Open Source by advast · 可闻奇门 (ace.lc) · 永久免费开源 · 严禁倒卖（若您付费购得请立即退款并举报）</span>
+      <span> · <a href="https://github.com/advast/aitrade-open-1" target="_blank" rel="noopener">GitHub</a> · <a href="https://ace.lc" target="_blank" rel="noopener">ace.lc</a></span>
+    </footer>
+  </main>
+
+  <!-- Toast 通知 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Modal: API 密钥录入 -->
+  <div id="modal-keys" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="keysTitle">Bitget V2 API 凭证设置</h3>
+        <button class="btn-close" data-close="modal-keys">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint" data-i18n="keysHint">凭证将以 <code>0600</code> 权限安全保存于宿主机 <code>storage/secrets/credentials.json</code>，支持实盘热生效，绝不回传明文私钥。</p>
+        <div class="hint-box" data-i18n="keysSubAccountTip">⚠️ 强烈建议使用独立 Bitget 子账户隔离风险，<strong>API Key 严禁勾选「提币」权限</strong>。未开户或需降低手续费磨损可参考仓库 README 专属减免通道：<code>[BITGET_REF_LINK]</code></div>
+        <div class="form-group">
+          <label>API Key</label>
+          <input id="key-api" type="text" placeholder="输入 Bitget APIKey" data-i18n-placeholder="phApiKey" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label>Secret Key</label>
+          <input id="key-secret" type="password" placeholder="输入 Bitget SecretKey" data-i18n-placeholder="phSecretKey" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label>Passphrase</label>
+          <input id="key-pass" type="password" placeholder="输入 Bitget Passphrase" data-i18n-placeholder="phPass" autocomplete="off" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label data-i18n="lblEnv">交易环境</label>
+            <select id="key-pap">
+              <option value="0" data-i18n="optPap0">Bitget 实盘交易 (Live)</option>
+              <option value="1" data-i18n="optPap1">Bitget 模拟盘 (PapTrading=1)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>API Base URL</label>
+            <input id="key-url" type="text" value="https://api.bitget.com" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" data-close="modal-keys" data-i18n="btnCancel">取消</button>
+        <button id="btn-save-keys" class="btn btn-primary" data-i18n="btnSaveKeys">保存并预检激活实盘</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 参数与风控设置 -->
+  <div id="modal-config" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 data-i18n="cfgTitle">策略与组合风控参数设置</h3>
+        <button class="btn-close" data-close="modal-config">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>策略引擎</label>
+            <select id="cfg-strat-type">
+              <option value="leader_2h15m">leader_2h15m (2H→15m 龙头战法)</option>
+              <option value="lssb">lssb (旧版 1H 锚定 LSSB v3)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>24h 龙头自动轮换</label>
+            <label class="checkbox-row"><input id="cfg-auto-leader" type="checkbox" /> <span>定时自动扫描 Bitget 24h 涨幅榜</span></label>
+          </div>
+          <div class="form-group">
+            <label>轮换监控数量 Top N</label>
+            <input id="cfg-top-n" type="number" min="1" max="20" />
+          </div>
+          <div class="form-group">
+            <label>24h 最低成交额 (USDT)</label>
+            <input id="cfg-min-vol" type="number" step="1000000" />
+          </div>
+          <div class="form-group">
+            <label>龙头止损 ATR 倍数 (默认 3.5)</label>
+            <input id="cfg-leader-atr" type="number" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label>龙头最小 / 最大止损比例 (如 0.03 / 0.16)</label>
+            <div class="form-row">
+              <input id="cfg-leader-minsl" type="number" step="0.005" />
+              <input id="cfg-leader-maxsl" type="number" step="0.005" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>保本触发 R / 移动锁利触发 R</label>
+            <div class="form-row">
+              <input id="cfg-leader-be" type="number" step="0.1" />
+              <input id="cfg-leader-trail" type="number" step="0.1" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>K 线周期</label>
+            <select id="cfg-tf">
+              <option value="15m">15m (推荐高周转)</option>
+              <option value="1H">1H (跨 6 年稳健周期)</option>
+              <option value="30m">30m</option>
+              <option value="5m">5m</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Bitget 合约杠杆倍数 (x)</label>
+            <input id="cfg-lev" type="number" min="1" max="50" />
+          </div>
+          <div class="form-group">
+            <label>共享总名义仓位上限 (倍，默认 4.0)</label>
+            <input id="cfg-tot-not" type="number" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label>单币名义仓位上限 (倍，默认 2.0)</label>
+            <input id="cfg-sym-not" type="number" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label>最大同时持仓笔数 (0=不限，推荐 2)</label>
+            <input id="cfg-max-pos" type="number" min="0" max="20" step="1" />
+          </div>
+          <div class="form-group">
+            <label>单笔风险占比 (如 0.02 = 2%)</label>
+            <input id="cfg-risk" type="number" step="0.001" />
+          </div>
+          <div class="form-group">
+            <label>日内亏损冷却熔断 (如 0.08 = 8%)</label>
+            <input id="cfg-dloss" type="number" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>总回撤熔断线 (如 0.42 = 42%)</label>
+            <input id="cfg-mdd" type="number" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>模拟盘初始净值 (USDT)</label>
+            <input id="cfg-dryeq" type="number" step="10" />
+          </div>
+          <div class="form-group">
+            <label>LSSB 策略模式</label>
+            <select id="cfg-mode">
+              <option value="hybrid">hybrid (真突破 + 假突破诱捕)</option>
+              <option value="breakout">breakout (纯顺势真突破)</option>
+              <option value="trap">trap (仅诱捕反转)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>诱多做空识别器</label>
+            <select id="cfg-trap-style">
+              <option value="2bar">2bar (双根套牢反包)</option>
+              <option value="climax">climax (逼空长阳衰竭)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>突破放量倍数 (15m 默认 1.8 / 1H 1.5)</label>
+            <input id="cfg-bovol" type="number" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label>结构止损 1H ATR 倍数 (默认 3.0)</label>
+            <input id="cfg-stopatr" type="number" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label>最长持仓 / 冷静期 (小时)</label>
+            <div class="form-row">
+              <input id="cfg-maxhold" type="number" />
+              <input id="cfg-cooldown" type="number" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>风控开关</label>
+            <label class="checkbox-row"><input id="cfg-notrapl" type="checkbox" /> <span>屏蔽逆向诱空多单 (推荐开启)</span></label>
+            <label class="checkbox-row"><input id="cfg-exstop" type="checkbox" /> <span>开仓必挂交易所 pos_loss 硬止损</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" data-close="modal-config" data-i18n="btnCancel">取消</button>
+        <button id="btn-save-config" class="btn btn-primary" data-i18n="btnSaveCfg">校验并热更新参数</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 修改单笔持仓止损止盈 -->
+  <div id="modal-tpsl" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="tpsl-title">修改止损止盈</h3>
+        <button class="btn-close" data-close="modal-tpsl">×</button>
+      </div>
+      <div class="modal-body">
+        <input id="tpsl-sym" type="hidden" />
+        <div class="form-group">
+          <label data-i18n="lblNewSl">新止损价格 (Stop Loss)</label>
+          <input id="tpsl-sl" type="number" step="any" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="lblNewTp">新止盈价格 (Take Profit，填 0 表示取消静态止盈)</label>
+          <input id="tpsl-tp" type="number" step="any" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" data-close="modal-tpsl" data-i18n="btnCancel">取消</button>
+        <button id="btn-save-tpsl" class="btn btn-primary" data-i18n="btnSaveTpsl">提交交易所更新</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 远程令牌认证 -->
+  <div id="modal-auth" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="authTitle">管理员认证</h3>
+      </div>
+      <div class="modal-body">
+        <p id="auth-desc" class="hint" data-i18n="authDesc">请输入启动日志 / storage/secrets/admin.token 中的管理员令牌（或 .env 内配置的 AITRADE_ADMIN_TOKEN）以解锁交易控制台。</p>
+        <div class="form-group">
+          <label data-i18n="lblAuthToken">管理员令牌</label>
+          <input id="auth-token-input" type="password" placeholder="输入管理员令牌 / Admin Token" data-i18n-placeholder="phAuthToken" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-auth-login" class="btn btn-primary" data-i18n="btnAuthLogin">验证登录</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

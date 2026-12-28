@@ -1,0 +1,83 @@
+# Plan-A 双引擎融合策略技术规格、接口契约与实盘运维规范
+
+## 1. 系统标识与运行边界
+
+| 维度 | `Plan-A`（开源双引擎融合标准档） |
+| --- | --- |
+| 系统标签 (`plan_tag`) | `Plan-A` |
+| 默认运行模式 | `dry_run`（本地 1,000 U 模拟盘，安全零风险起步） |
+| 默认监听地址 | `http://127.0.0.1:8098`（容器默认仅绑定宿主机回环） |
+| 鉴权策略 | 默认 `AITRADE_REQUIRE_LOCAL_AUTH=true`（留空 `AITRADE_ADMIN_TOKEN` 时自动生成随机令牌至 `storage/secrets/admin.token`） |
+| 浏览器 Cookie | `aitrade_plana_session`（`HttpOnly + SameSite=Strict`） |
+| 交易所 `clientOid` 前缀 | `PAO-` / `PAC-` / `PAM-` / `PAR-` / `PASL-` / `PATP-` / `PART-` / `PAGD-` |
+| 策略文档 | [STRATEGY_GUIDE.md](STRATEGY_GUIDE.md) |
+| 回测验证报告 | [BACKTEST_REPORT.md](BACKTEST_REPORT.md) |
+
+---
+
+## 2. 运行态持久化账本结构（`storage/`，严格 gitignored）
+
+| 路径 | 权限 | 用途说明 |
+| --- | :---: | --- |
+| `storage/runtime_config.json` | `0644` | 线上热更新后的 `RuntimeConfig`（优先级高于 `config/default_config.json`，原子替换写入） |
+| `storage/portfolio_state.json` | `0644` | 各币种持仓、初始/当前止损、峰值、`BarsSinceEntry`、`Pending` 待重试信号、冷却时间戳、熔断器状态与模拟盘余额 |
+| `storage/trade_journal.jsonl` | `0644` | 追加式 JSONL 交易流水（开仓、平仓、止损变更、反手、手动操作、守护触发等） |
+| `storage/secrets/credentials.json` | `0600`（目录 `0700`） | Bitget V2 API Key / Secret / Passphrase / `paptrading` 标志（也可通过 `.env` 注入） |
+| `storage/secrets/admin.token` | `0600`（目录 `0700`） | 留空 `AITRADE_ADMIN_TOKEN` 时首次启动自动生成的 32 位高强度随机登录令牌 |
+
+---
+
+## 3. REST 与 SSE 接口清单
+
+默认开启 `AITRADE_REQUIRE_LOCAL_AUTH=true`：**无论本机、Docker 还是反向代理请求**，均必须通过 `Authorization: Bearer <token>` 或登录 Cookie（`aitrade_plana_session`）鉴权。反代场景校验 `X-Forwarded-For` 全链路、以及 `X-Real-IP` / `CF-Connecting-IP` / `Forwarded` 头，杜绝伪造头绕过。
+
+| 方法 | 路径 | 鉴权 | 功能说明 |
+| --- | --- | :---: | --- |
+| `GET` | `/health` | 免登 | 返回 `ok`、`plan_tag`、`status`、`time_utc` |
+| `GET` | `/api/auth/status` | 免登 | 查询当前会话认证态与令牌配置状态 |
+| `POST` | `/api/auth/login` / `/api/auth/logout` | 免登 | 令牌登录（签发 `HttpOnly + SameSite=Strict` Cookie）与登出 |
+| `GET` | `/api/status` | 需鉴权 | 获取完整 `DashboardSnapshot`（账户、风控、大盘广度、`BTC 4H` 状态、标的遥测、持仓与挂单） |
+| `GET` | `/api/stream` | 需鉴权 | SSE 实时推送快照（事件名 `snapshot`） |
+| `POST` | `/api/mode` | 需鉴权 | 切换 `live` / `dry_run` 运行模式 |
+| `POST` | `/api/credentials` | 需鉴权 | 保存并验证 Bitget V2 API 凭证（支持 `pap_trading = 1` 模拟盘） |
+| `POST` | `/api/preflight` | 需鉴权 | 执行实盘预检（校验账户、持仓模式、规则、杠杆） |
+| `POST` | `/api/config` | 需鉴权 | 校验并原子热更新 `RuntimeConfig` |
+| `POST` | `/api/leaders/scan` | 需鉴权 | 强制立即执行一轮双轨龙头与主流池扫描 |
+| `POST` | `/api/symbols/toggle` / `pin` / `add` / `remove` / `cooldown/clear` | 需鉴权 | 标的启停、置顶免淘汰、手工增删与清除冷却 |
+| `POST` | `/api/trade/preview` / `open` | 需鉴权 | 手动开仓风险预览与下单 |
+| `POST` | `/api/position/close` / `tpsl` / `reverse` / `auto-manage` | 需鉴权 | 手动平仓、调整止盈止损/移保本、一键反手、接管/解除自动托管 |
+| `POST` | `/api/orders/cancel` | 需鉴权 | 撤销普通挂单或计划委托 |
+| `POST` | `/api/risk/kill-switch` / `reset` | 需鉴权 | 一键急停（可选全平）与解除熔断（可选重设峰值基准） |
+| `GET` | `/api/journal` / `/api/logs` | 需鉴权 | 查询近期交易流水与引擎运行日志 |
+
+---
+
+## 4. 双引擎融合 (`combo_lssb`) 无偏验证基准
+
+基于 Bitget `USDT-FUTURES` 全市场 `325` 个合规永续合约 90 天真实 `15m` K 线（零未来函数、双边 `0.06%` Taker 费率、动态 Tick 滑点、`8h` 资金费）：
+- **`Plan-A` 标准档 (`risk_pct = 2.0%`)**：90 天净收益 **`+50.5%`**（双倍滑点压力下 **`+45.6%`**），最大回撤 **`36.8%`**，`PF = 1.257`，总交易 `226` 笔（多 `107` / 空 `119`）；
+- **跨月稳定性**：10 月 **`+0.4%`** / 11 月 **`+24.7%`** / 12 月 **`+27.4%`**（剔除前 3 大盈利单后仍净利 **`+198.9 U`**）；
+- **大盘双门控消融**：移除双门控后 90 天净收益从 **`+50.5%`** 恶化至 **`-27.8%`**。
+
+---
+
+## 5. 部署、独立运行与故障处理规程
+
+### 5.1 Docker Compose v2 或原生 `systemd` 部署
+1. **Docker Compose v2（推荐）**：直接执行 `docker compose up -d --build`，通过 `docker compose logs aitrade` 获取自动生成的登录令牌，并在本地使用 SSH 隧道 `ssh -N -L 8098:127.0.0.1:8098 user@your-vps-ip` 访问。
+2. **原生 `.NET 10` + `systemd` 部署**：
+   ```bash
+   cp config/.env.example .env && chmod 600 .env
+   bash deploy/publish-release.sh
+   sudo cp deploy/aitrade.service /etc/systemd/system/aitrade.service
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now aitrade.service
+   curl -s http://127.0.0.1:8098/health
+   ```
+
+### 5.2 实盘红线与常见故障恢复
+1. **严禁同子账户混单**：不得与其他自动化策略或人工高频重仓单共用同一 Bitget 子账户；
+2. **重启前核查**：重启或发布前先调用 `/api/status` 确认无正在发单中的 `Pending` 信号与未确认止损保护；
+3. **整仓 `mark_price` 硬止损铁律**：每 `25` 秒自动巡检持仓与 `pos_loss` 覆盖一致性；历史 K 线影线越界由 `StopEffectiveBarTs` 严格拦截；
+4. **超时与重复下单防范**：所有 `PAO-` 自动单携带确定性 `clientOid`，网络超时重启后先查询 `/order/detail` 确认远端订单态，禁止盲目补发；
+5. **回滚机制**：发布新二进制前建议备份原 `publish/` 目录；发生异常时可用 `systemctl stop aitrade.service` 停机并切回前一稳定二进制包，状态账本 `storage/` 保持不变即可无缝恢复。

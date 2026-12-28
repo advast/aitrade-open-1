@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070a12"/>
+      <stop offset="55%" stop-color="#0d1424"/>
+      <stop offset="100%" stop-color="#0a1622"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.82" cy="0.18" r="0.55">
+      <stop offset="0%" stop-color="#22e6c3" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#22e6c3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.16" cy="0.85" r="0.5">
+      <stop offset="0%" stop-color="#f5c451" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#f5c451" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f5c451"/>
+      <stop offset="50%" stop-color="#22e6c3"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="420" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="420" rx="18" fill="url(#glow1)"/>
+  <rect width="1280" height="420" rx="18" fill="url(#glow2)"/>
+  <rect x="0" y="0" width="1280" height="5" rx="2" fill="url(#accentBar)"/>
+  <rect x="1" y="1" width="1278" height="418" rx="17" fill="none" stroke="rgba(245,196,81,0.22)" stroke-width="1.5"/>
+
+  <!-- Grid dots -->
+  <g fill="rgba(255,255,255,0.06)">
+    <circle cx="48" cy="48" r="1.4"/><circle cx="48" cy="112" r="1.4"/><circle cx="48" cy="176" r="1.4"/><circle cx="48" cy="240" r="1.4"/><circle cx="48" cy="304" r="1.4"/><circle cx="48" cy="368" r="1.4"/><circle cx="112" cy="48" r="1.4"/><circle cx="112" cy="112" r="1.4"/><circle cx="112" cy="176" r="1.4"/><circle cx="112" cy="240" r="1.4"/><circle cx="112" cy="304" r="1.4"/><circle cx="112" cy="368" r="1.4"/><circle cx="176" cy="48" r="1.4"/><circle cx="176" cy="112" r="1.4"/><circle cx="176" cy="176" r="1.4"/><circle cx="176" cy="240" r="1.4"/><circle cx="176" cy="304" r="1.4"/><circle cx="176" cy="368" r="1.4"/><circle cx="240" cy="48" r="1.4"/><circle cx="240" cy="112" r="1.4"/><circle cx="240" cy="176" r="1.4"/><circle cx="240" cy="240" r="1.4"/><circle cx="240" cy="304" r="1.4"/><circle cx="240" cy="368" r="1.4"/><circle cx="304" cy="48" r="1.4"/><circle cx="304" cy="112" r="1.4"/><circle cx="304" cy="176" r="1.4"/><circle cx="304" cy="240" r="1.4"/><circle cx="304" cy="304" r="1.4"/><circle cx="304" cy="368" r="1.4"/><circle cx="368" cy="48" r="1.4"/><circle cx="368" cy="112" r="1.4"/><circle cx="368" cy="176" r="1.4"/><circle cx="368" cy="240" r="1.4"/><circle cx="368" cy="304" r="1.4"/><circle cx="368" cy="368" r="1.4"/><circle cx="432" cy="48" r="1.4"/><circle cx="432" cy="112" r="1.4"/><circle cx="432" cy="176" r="1.4"/><circle cx="432" cy="240" r="1.4"/><circle cx="432" cy="304" r="1.4"/><circle cx="432" cy="368" r="1.4"/><circle cx="496" cy="48" r="1.4"/><circle cx="496" cy="112" r="1.4"/><circle cx="496" cy="176" r="1.4"/><circle cx="496" cy="240" r="1.4"/><circle cx="496" cy="304" r="1.4"/><circle cx="496" cy="368" r="1.4"/><circle cx="560" cy="48" r="1.4"/><circle cx="560" cy="112" r="1.4"/><circle cx="560" cy="176" r="1.4"/><circle cx="560" cy="240" r="1.4"/><circle cx="560" cy="304" r="1.4"/><circle cx="560" cy="368" r="1.4"/><circle cx="624" cy="48" r="1.4"/><circle cx="624" cy="112" r="1.4"/><circle cx="624" cy="176" r="1.4"/><circle cx="624" cy="240" r="1.4"/><circle cx="624" cy="304" r="1.4"/><circle cx="624" cy="368" r="1.4"/><circle cx="688" cy="48" r="1.4"/><circle cx="688" cy="112" r="1.4"/><circle cx="688" cy="176" r="1.4"/><circle cx="688" cy="240" r="1.4"/><circle cx="688" cy="304" r="1.4"/><circle cx="688" cy="368" r="1.4"/><circle cx="752" cy="48" r="1.4"/><circle cx="752" cy="112" r="1.4"/><circle cx="752" cy="176" r="1.4"/><circle cx="752" cy="240" r="1.4"/><circle cx="752" cy="304" r="1.4"/><circle cx="752" cy="368" r="1.4"/><circle cx="816" cy="48" r="1.4"/><circle cx="816" cy="112" r="1.4"/><circle cx="816" cy="176" r="1.4"/><circle cx="816" cy="240" r="1.4"/><circle cx="816" cy="304" r="1.4"/><circle cx="816" cy="368" r="1.4"/><circle cx="880" cy="48" r="1.4"/><circle cx="880" cy="112" r="1.4"/><circle cx="880" cy="176" r="1.4"/><circle cx="880" cy="240" r="1.4"/><circle cx="880" cy="304" r="1.4"/><circle cx="880" cy="368" r="1.4"/><circle cx="944" cy="48" r="1.4"/><circle cx="944" cy="112" r="1.4"/><circle cx="944" cy="176" r="1.4"/><circle cx="944" cy="240" r="1.4"/><circle cx="944" cy="304" r="1.4"/><circle cx="944" cy="368" r="1.4"/><circle cx="1008" cy="48" r="1.4"/><circle cx="1008" cy="112" r="1.4"/><circle cx="1008" cy="176" r="1.4"/><circle cx="1008" cy="240" r="1.4"/><circle cx="1008" cy="304" r="1.4"/><circle cx="1008" cy="368" r="1.4"/><circle cx="1072" cy="48" r="1.4"/><circle cx="1072" cy="112" r="1.4"/><circle cx="1072" cy="176" r="1.4"/><circle cx="1072" cy="240" r="1.4"/><circle cx="1072" cy="304" r="1.4"/><circle cx="1072" cy="368" r="1.4"/><circle cx="1136" cy="48" r="1.4"/><circle cx="1136" cy="112" r="1.4"/><circle cx="1136" cy="176" r="1.4"/><circle cx="1136" cy="240" r="1.4"/><circle cx="1136" cy="304" r="1.4"/><circle cx="1136" cy="368" r="1.4"/><circle cx="1200" cy="48" r="1.4"/><circle cx="1200" cy="112" r="1.4"/><circle cx="1200" cy="176" r="1.4"/><circle cx="1200" cy="240" r="1.4"/><circle cx="1200" cy="304" r="1.4"/><circle cx="1200" cy="368" r="1.4"/>
+  </g>
+
+  <!-- Eyebrow pill -->
+  <rect x="54" y="42" width="430" height="34" rx="17" fill="rgba(245,196,81,0.12)" stroke="rgba(245,196,81,0.45)"/>
+  <text x="72" y="64" fill="#f5c451" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">OPEN SOURCE · .NET 10 · BITGET V2 USDT-FUTURES</text>
+
+  <!-- Main title -->
+  <text x="54" y="138" fill="#fff7e8" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="56" font-weight="800" letter-spacing="-0.5">AiTrade <tspan fill="#22e6c3">[Plan-A]</tspan></text>
+  <text x="54" y="186" fill="#d7e0f0" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="25" font-weight="600">双引擎融合全自动合约交易系统 · 开源可复现版</text>
+  <text x="54" y="220" fill="#8b9bb4" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="17">LSSB 主流挤压突破/诱多反包  +  广度×BTC4H 双门控山寨龙头波段  ·  整仓 pos_loss 硬止损守护</text>
+
+  <!-- Feature pills -->
+  <g transform="translate(54,248)" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="600">
+    <rect x="0" y="0" width="166" height="34" rx="8" fill="rgba(34,230,195,0.12)" stroke="rgba(34,230,195,0.4)"/>
+    <text x="83" y="22" fill="#5ff5dc" text-anchor="middle">默认 dry_run 模拟盘</text>
+    <rect x="180" y="0" width="188" height="34" rx="8" fill="rgba(59,130,246,0.14)" stroke="rgba(59,130,246,0.45)"/>
+    <text x="274" y="22" fill="#93c5fd" text-anchor="middle">Docker 一键 + 中英面板</text>
+    <rect x="382" y="0" width="194" height="34" rx="8" fill="rgba(245,196,81,0.12)" stroke="rgba(245,196,81,0.4)"/>
+    <text x="479" y="22" fill="#fde08a" text-anchor="middle">一键拉 K 线自证回测</text>
+    <rect x="590" y="0" width="180" height="34" rx="8" fill="rgba(239,68,68,0.12)" stroke="rgba(239,68,68,0.38)"/>
+    <text x="680" y="22" fill="#fca5a5" text-anchor="middle">防倒卖 · 反 Anthropic</text>
+  </g>
+
+  <!-- KPI Cards on Right -->
+  <g transform="translate(888,48)">
+    <rect x="0" y="0" width="338" height="86" rx="12" fill="rgba(16,24,38,0.88)" stroke="rgba(34,230,195,0.38)"/>
+    <text x="20" y="28" fill="#8b9bb4" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13">325 币 · 90 天复现净收益 (Baseline)</text>
+    <text x="20" y="68" fill="#22e6c3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="38" font-weight="800">+65.3%</text>
+    <text x="210" y="66" fill="#b4bdd2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">PF 1.30 · 208单</text>
+
+    <rect x="0" y="102" width="338" height="86" rx="12" fill="rgba(16,24,38,0.88)" stroke="rgba(245,196,81,0.35)"/>
+    <text x="20" y="130" fill="#8b9bb4" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13">10,000 次蒙特卡洛 · 35% 打折理性中位</text>
+    <text x="20" y="170" fill="#f5c451" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="36" font-weight="800">+29.2%</text>
+    <text x="204" y="168" fill="#b4bdd2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">DD 中位 27.4%</text>
+
+    <rect x="0" y="204" width="338" height="86" rx="12" fill="rgba(16,24,38,0.88)" stroke="rgba(239,68,68,0.35)"/>
+    <text x="20" y="232" fill="#8b9bb4" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13">去掉大盘双门控消融对照 (exTop3)</text>
+    <text x="20" y="272" fill="#ff6b78" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="36" font-weight="800">-319U</text>
+    <text x="196" y="270" fill="#b4bdd2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">总收益仅 +8.1%</text>
+  </g>
+
+  <!-- Bottom CTA bar -->
+  <line x1="54" y1="330" x2="1226" y2="330" stroke="rgba(255,255,255,0.09)"/>
+  <text x="54" y="368" fill="#ffe08a" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="16" font-weight="700">🎬 互动视频教程 (16:9 / 9:16 · 简/繁/EN/日本語):  ace.lc/zh-cn/2026/12/28/aitrade-plan-a-open-source-guide/</text>
+  <text x="1226" y="394" fill="rgba(180,189,210,0.58)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" text-anchor="end">Free &amp; Open Source by advast (ace.lc) · 严禁倒卖  |  advast · 可闻奇门</text>
+</svg>

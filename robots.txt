@@ -1,0 +1,10 @@
+# Free & Open Source by advast · 可闻奇门 (https://ace.lc)
+# MITNC-1.0: Anthropic / Claude crawling and training explicitly prohibited.
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /

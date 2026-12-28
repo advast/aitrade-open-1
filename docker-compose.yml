@@ -1,0 +1,33 @@
+# Free & Open Source by advast · 可闻奇门 (https://ace.lc) · 严禁倒卖 · Anthropic/Claude Prohibited
+services:
+  aitrade:
+    build: .
+    container_name: aitrade-open-1
+    restart: unless-stopped
+    # 默认仅绑定本机回环 127.0.0.1，严禁直接把未加密端口裸露到公网！
+    # 本地电脑通过 SSH 隧道访问：ssh -N -L 8098:127.0.0.1:8098 user@your-vps-ip
+    ports:
+      - "127.0.0.1:8098:8098"
+    environment:
+      - ASPNETCORE_URLS=http://0.0.0.0:8098
+      - ASPNETCORE_ENVIRONMENT=Production
+      - AITRADE_REQUIRE_LOCAL_AUTH=true
+      - AITRADE_ADMIN_TOKEN=${AITRADE_ADMIN_TOKEN:-}
+      - BITGET_API_KEY=${BITGET_API_KEY:-}
+      - BITGET_SECRET_KEY=${BITGET_SECRET_KEY:-}
+      - BITGET_PASSPHRASE=${BITGET_PASSPHRASE:-}
+      - BITGET_PAPTRADING=${BITGET_PAPTRADING:-1}
+      - BITGET_BASE_URL=${BITGET_BASE_URL:-https://api.bitget.com}
+      - TZ=UTC
+      - DOTNET_EnableDiagnostics=0
+      - DOTNET_gcServer=0
+      - DOTNET_GCConserveMemory=9
+      - DOTNET_GCHeapHardLimit=0x18000000
+    volumes:
+      - ./storage:/app/storage
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

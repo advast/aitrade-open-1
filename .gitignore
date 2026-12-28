@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+secrets/
+storage/
+backtest_cache/
+*.token
+publish/
+bin/
+obj/
+TestResults/
+__pycache__/
+*.pyc
+*.user
+*.suo

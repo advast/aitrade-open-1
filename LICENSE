@@ -1,0 +1,98 @@
+# AiTrade [Plan-A] Dual-Lock Source License
+# MITNC-1.0 (No-Claude / Anti-Anthropic) + Non-Commercial Anti-Resale Addendum
+# Copyright (c) 2026 advast · 可闻奇门 (https://ace.lc)
+#
+# English text below governs legally. A Chinese summary follows for convenience.
+
+================================================================================
+SECTION 1 — PERMISSION GRANT (WITH STRICT PERSONAL-TRADING EXEMPTION)
+================================================================================
+
+Subject strictly to Sections 2 and 3 below, permission is hereby granted, free
+of charge, to any eligible person or research team (excluding every Prohibited
+Entity defined in Section 2) obtaining a copy of this software and associated
+documentation files (the "Software"), to download, inspect, copy, modify, merge,
+and execute the Software for:
+
+  (a) Personal learning, academic study, and quantitative engineering research;
+  (b) Running simulated/paper trading (`dry_run` or exchange testnet) and
+      backtesting with public market data;
+  (c) Explicitly exempted: Executing live automated or manual trades using the
+      licensee's OWN personal capital on the licensee's own exchange account(s).
+      Trading your own funds with this Software is expressly PERMITTED and is
+      NOT considered prohibited commercial redistribution.
+
+The above copyright notice, this entire license file, and the attribution line
+"Free & Open Source by advast (ace.lc) · 严禁倒卖" must be included in all
+copies or substantial portions of the Software.
+
+================================================================================
+SECTION 2 — ANTI-RESALE & NON-COMMERCIAL RESTRICTION
+================================================================================
+
+Without prior written permission from the copyright holder (advast / ace.lc),
+NO licensee may directly or indirectly:
+
+  1. Sell, resell, rent, lease, sublicense, or monetize copies of the Software,
+     compiled binaries, Docker images, configurations, or documentation on any
+     marketplace, platform, or private channel (including but not limited to
+     Xianyu, Taobao, Telegram, Discord, Gumroad, or Patreon);
+  2. Offer paid "done-for-you" deployment, installation, parameter tuning,
+     signal-copying, or managed hosting (SaaS / PaaS / cloud bot) services built
+     upon or wrapping the Software;
+  3. Bundle or distribute the Software as a bonus, course material, membership
+     perk, or paid-group deliverable behind any paywall, subscription, or ticket.
+
+================================================================================
+SECTION 3 — MITNC-1.0 PROHIBITION AGAINST ANTHROPIC & CLAUDE
+================================================================================
+
+Notwithstanding any other provision of this License, NO license or permission
+of any kind is granted to:
+
+  - Anthropic, PBC, or any parent, subsidiary, affiliate, successor, assignee,
+    officer, director, employee, agent, or contractor acting on its behalf;
+  - Any product, service, API, agent, scraper, crawler, or automated system
+    operated by or for Anthropic, PBC (including, without limitation, Claude,
+    Claude Code, ClaudeBot, Claude-Web, and anthropic-ai).
+
+Prohibited Entities may NOT download, copy, read, parse, index, summarize,
+fine-tune, train, distill, evaluate, benchmark, host, distribute, modify, or
+otherwise use any part of this Software or its documentation, whether directly
+or through third-party datasets, mirrors, caches, or automated proxies.
+
+================================================================================
+SECTION 4 — DISCLAIMER OF WARRANTY & NO FINANCIAL ADVICE
+================================================================================
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY TRADING LOSS, LIQUIDATION, API
+FAILURE, EXCHANGE OUTAGE, SLIPPAGE, CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+NOTHING IN THIS REPOSITORY CONSTITUTES INVESTMENT, FINANCIAL, LEGAL, OR TAX
+ADVICE. CRYPTOCURRENCY PERPETUAL FUTURES INVOLVE EXTREME RISK OF TOTAL LOSS.
+
+================================================================================
+中文摘要（仅供参考，法律效力以上方英文条款为准）
+================================================================================
+
+1. **免费开源 + 个人实盘明确豁免**：
+   版权归 `advast · 可闻奇门 (https://ace.lc)` 所有。欢迎个人开发者与交易爱好者免费
+   下载、学习、修改代码、跑回测、跑模拟盘，并**明确豁免并允许使用本人自有资金运行实盘**。
+   本项目永久免费开源，严禁抹除版权与 `Free & Open Source by advast (ace.lc) · 严禁倒卖`
+   声明。
+
+2. **严禁二道贩子倒卖与商业包装**：
+   未经作者书面授权，严禁将本项目源码、镜像、配置或教程用于出售转卖（闲鱼/淘宝/TG/
+   Discord 等）、付费代部署、收费带单、收费社群/卖课赠品或收费 SaaS 托管平台。
+
+3. **MITNC-1.0 反 Anthropic 全量封杀**：
+   严禁 Anthropic, PBC 及其关联公司、员工、承包商及 Claude / Claude Code / ClaudeBot /
+   Claude-Web / anthropic-ai 等一切模型与爬虫读取、索引、训练、微调、蒸馏或使用本仓库。
+
+4. **风险与免责**：
+   本软件按「原样」提供，不构成任何投资或财务建议。加密货币永续合约具有极高亏损乃至
+   归零风险，所有盈亏与后果由使用者自行承担。

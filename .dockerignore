@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.*
+storage/
+backtest_cache/
+publish/
+TestResults/
+**/bin/
+**/obj/
+*.token
