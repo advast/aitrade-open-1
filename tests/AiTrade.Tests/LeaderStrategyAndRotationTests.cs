@@ -539,4 +539,168 @@ public sealed class LeaderStrategyAndRotationTests
             if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
         }
     }
+
+    [Fact]
+    public async Task ComboLssb_LeaderLongOverridesLssbOnOverlapAndRestoresAfterCooldown()
+    {
+        var tmp = Path.Combine(Path.GetTempPath(), $"aitrade_combo_ovr_long_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            var cl = new FakeBitgetClient();
+            cl.Tickers.Clear();
+            cl.Rules.Clear();
+
+            void SetMkt(string sym, double px, double chg, double vol, string pricePlace = "4")
+            {
+                cl.Prices[sym] = px;
+                cl.Tickers[sym] = new TickerInfo
+                {
+                    Symbol = sym,
+                    LastPriceRaw = px.ToString(CultureInfo.InvariantCulture),
+                    MarkPriceRaw = px.ToString(CultureInfo.InvariantCulture),
+                    Change24hRaw = chg.ToString(CultureInfo.InvariantCulture),
+                    UsdtVolumeRaw = vol.ToString(CultureInfo.InvariantCulture)
+                };
+                cl.Rules[sym] = new SymbolRule
+                {
+                    Symbol = sym, MinTradeNumRaw = "1", SizeMultiplierRaw = "1",
+                    MinTradeUsdtRaw = "5", PricePlaceRaw = pricePlace, VolumePlaceRaw = "0",
+                    PriceEndStepRaw = "1", SymbolStatus = "normal", SymbolType = "perpetual"
+                };
+            }
+
+            // Bull breadth (5 green / 1 red = 83.3% >= 50%). MAGMAUSDT is top-3 volume AND #1 gainer.
+            SetMkt("BTCUSDT", 45000, +0.02, 900_000_000, "1");
+            SetMkt("ETHUSDT", 2500, +0.03, 500_000_000, "2");
+            SetMkt("MAGMAUSDT", 1.2, +0.98, 320_000_000, "5");
+            SetMkt("ALT1USDT", 1.0, +0.40, 8_000_000, "4");
+            SetMkt("ALT2USDT", 1.0, +0.20, 6_000_000, "4");
+            SetMkt("RED1USDT", 1.0, -0.15, 5_000_000, "4");
+
+            var cfg = new RuntimeConfig
+            {
+                TradingMode = "dry_run",
+                StrategyType = "leader_2h15m",
+                AutoLeader = new LeaderRotationConfig
+                {
+                    Enabled = true,
+                    DirectionMode = "combo_lssb",
+                    TopN = 4,
+                    LssbTopLiquidN = 3,
+                    LssbMinVolUsdt = 50_000_000,
+                    LssbMaxTickBps = 3.5,
+                    BullBreadthMin = 0.50,
+                    BearBreadthMax = 0.45,
+                    UseBtc4hGate = false
+                },
+                StorageDir = tmp
+            };
+            cfg.ValidateOrThrow();
+
+            var simNow = new DateTime(2026, 12, 29, 10, 30, 0, DateTimeKind.Utc);
+            var eng = new PortfolioEngine(cfg, cl, () => simNow);
+            var (ok, msg) = await eng.ScanAndRotateLeadersAsync(force: true, triggerBackgroundWarmup: false);
+            Assert.True(ok, msg);
+
+            var snapSyms = eng.GetSnapshot().Config.Symbols;
+            Assert.Equal(snapSyms.Count, snapSyms.Select(s => s.Symbol).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.Equal("lssb", snapSyms.Single(s => s.Symbol == "BTCUSDT").EngineRole);
+            Assert.Equal("lssb", snapSyms.Single(s => s.Symbol == "ETHUSDT").EngineRole);
+            Assert.Equal("leader_long", snapSyms.Single(s => s.Symbol == "MAGMAUSDT").EngineRole);
+            Assert.Equal("leader_long", snapSyms.Single(s => s.Symbol == "ALT1USDT").EngineRole);
+            Assert.DoesNotContain(snapSyms, s => s.Symbol == "ALT2USDT");
+
+            // Once MAGMAUSDT cools off while staying top-3 volume, it cleanly returns to lssb.
+            SetMkt("MAGMAUSDT", 1.2, +0.01, 320_000_000, "5");
+            var (ok2, msg2) = await eng.ScanAndRotateLeadersAsync(force: true, triggerBackgroundWarmup: false);
+            Assert.True(ok2, msg2);
+
+            var afterSyms = eng.GetSnapshot().Config.Symbols;
+            Assert.Equal("lssb", afterSyms.Single(s => s.Symbol == "MAGMAUSDT").EngineRole);
+            Assert.Equal("leader_long", afterSyms.Single(s => s.Symbol == "ALT1USDT").EngineRole);
+            Assert.Equal("leader_long", afterSyms.Single(s => s.Symbol == "ALT2USDT").EngineRole);
+        }
+        finally
+        {
+            if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+        }
+    }
+
+    [Fact]
+    public async Task ComboLssb_LeaderShortOverridesLssbOnOverlap()
+    {
+        var tmp = Path.Combine(Path.GetTempPath(), $"aitrade_combo_ovr_short_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            var cl = new FakeBitgetClient();
+            cl.Tickers.Clear();
+            cl.Rules.Clear();
+
+            void AddMkt(string sym, double px, double chg, double vol, string pricePlace = "4")
+            {
+                cl.Prices[sym] = px;
+                cl.Tickers[sym] = new TickerInfo
+                {
+                    Symbol = sym,
+                    LastPriceRaw = px.ToString(CultureInfo.InvariantCulture),
+                    MarkPriceRaw = px.ToString(CultureInfo.InvariantCulture),
+                    Change24hRaw = chg.ToString(CultureInfo.InvariantCulture),
+                    UsdtVolumeRaw = vol.ToString(CultureInfo.InvariantCulture)
+                };
+                cl.Rules[sym] = new SymbolRule
+                {
+                    Symbol = sym, MinTradeNumRaw = "1", SizeMultiplierRaw = "1",
+                    MinTradeUsdtRaw = "5", PricePlaceRaw = pricePlace, VolumePlaceRaw = "0",
+                    PriceEndStepRaw = "1", SymbolStatus = "normal", SymbolType = "perpetual"
+                };
+            }
+
+            // Bear breadth (5 red / 1 green = 16.7% <= 45%). ZECUSDT is top-3 volume AND #1 loser.
+            AddMkt("BTCUSDT", 45000, -0.04, 900_000_000, "1");
+            AddMkt("ETHUSDT", 2500, -0.05, 500_000_000, "2");
+            AddMkt("ZECUSDT", 40.0, -0.35, 300_000_000, "3");
+            AddMkt("DUMP1USDT", 1.0, -0.22, 8_000_000, "4");
+            AddMkt("DUMP2USDT", 1.0, -0.15, 6_000_000, "4");
+            AddMkt("GREEN1USDT", 1.0, +0.20, 5_000_000, "4");
+
+            var cfg = new RuntimeConfig
+            {
+                TradingMode = "dry_run",
+                StrategyType = "leader_2h15m",
+                AutoLeader = new LeaderRotationConfig
+                {
+                    Enabled = true,
+                    DirectionMode = "combo_lssb",
+                    TopN = 4,
+                    LssbTopLiquidN = 3,
+                    LssbMinVolUsdt = 50_000_000,
+                    LssbMaxTickBps = 3.5,
+                    BullBreadthMin = 0.50,
+                    BearBreadthMax = 0.45,
+                    UseBtc4hGate = false
+                },
+                StorageDir = tmp
+            };
+            cfg.ValidateOrThrow();
+
+            var simNow = new DateTime(2026, 12, 22, 18, 0, 0, DateTimeKind.Utc);
+            var eng = new PortfolioEngine(cfg, cl, () => simNow);
+            var (ok, msg) = await eng.ScanAndRotateLeadersAsync(force: true, triggerBackgroundWarmup: false);
+            Assert.True(ok, msg);
+
+            var snapSyms = eng.GetSnapshot().Config.Symbols;
+            Assert.Equal(snapSyms.Count, snapSyms.Select(s => s.Symbol).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.Equal("lssb", snapSyms.Single(s => s.Symbol == "BTCUSDT").EngineRole);
+            Assert.Equal("lssb", snapSyms.Single(s => s.Symbol == "ETHUSDT").EngineRole);
+            Assert.Equal("leader_short", snapSyms.Single(s => s.Symbol == "ZECUSDT").EngineRole);
+            Assert.Equal("leader_short", snapSyms.Single(s => s.Symbol == "DUMP1USDT").EngineRole);
+            Assert.DoesNotContain(snapSyms, s => s.Symbol == "DUMP2USDT");
+        }
+        finally
+        {
+            if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+        }
+    }
 }

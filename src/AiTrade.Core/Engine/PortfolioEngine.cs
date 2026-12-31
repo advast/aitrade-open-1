@@ -1517,6 +1517,7 @@ public sealed class PortfolioEngine
         if (dirMode is "bidir_breadth" or "combo_lssb")
         {
             var pickedSyms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var roleIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             if (dirMode == "combo_lssb")
             {
                 var liqMajors = eligible
@@ -1528,39 +1529,57 @@ public sealed class PortfolioEngine
                 foreach (var m in liqMajors)
                 {
                     if (pickedSyms.Add(m.Ticker.Symbol))
+                    {
+                        roleIndex[m.Ticker.Symbol] = selectedWithRoles.Count;
                         selectedWithRoles.Add((m.Ticker, m.Rule, "lssb"));
+                    }
                 }
             }
 
             var half = Math.Max(1, rot.TopN / 2);
             var allowLongs = bullFrac >= rot.BullBreadthMin && (!rot.UseBtc4hGate || btc4hTrend >= 0);
             var allowShorts = bullFrac <= rot.BearBreadthMax && (!rot.UseBtc4hGate || btc4hTrend <= 0);
+            var leaderPickedSyms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            void SelectLeader(TickerInfo ticker, SymbolRule rule, string role)
+            {
+                if (!leaderPickedSyms.Add(ticker.Symbol)) return;
+                if (roleIndex.TryGetValue(ticker.Symbol, out var idx))
+                {
+                    // Leader track overrides lssb on overlap without duplicating the symbol.
+                    selectedWithRoles[idx] = (ticker, rule, role);
+                    return;
+                }
+                if (pickedSyms.Add(ticker.Symbol))
+                {
+                    roleIndex[ticker.Symbol] = selectedWithRoles.Count;
+                    selectedWithRoles.Add((ticker, rule, role));
+                }
+            }
 
             if (allowLongs)
             {
                 var topGainers = eligible
-                    .Where(x => x.Ticker.Change24h >= rot.MinChange24h && !pickedSyms.Contains(x.Ticker.Symbol))
+                    .Where(x => x.Ticker.Change24h >= rot.MinChange24h)
                     .OrderByDescending(x => x.Ticker.Change24h)
                     .ThenByDescending(x => x.Ticker.UsdtVolume24h)
                     .Take(half);
                 foreach (var g in topGainers)
                 {
-                    if (pickedSyms.Add(g.Ticker.Symbol))
-                        selectedWithRoles.Add((g.Ticker, g.Rule, "leader_long"));
+                    SelectLeader(g.Ticker, g.Rule, "leader_long");
                 }
             }
 
             if (allowShorts)
             {
                 var topLosers = eligible
-                    .Where(x => x.Ticker.Change24h <= -rot.MinChange24h && !pickedSyms.Contains(x.Ticker.Symbol))
+                    .Where(x => x.Ticker.Change24h <= -rot.MinChange24h && !leaderPickedSyms.Contains(x.Ticker.Symbol))
                     .OrderBy(x => x.Ticker.Change24h)
                     .ThenByDescending(x => x.Ticker.UsdtVolume24h)
                     .Take(half);
                 foreach (var l in topLosers)
                 {
-                    if (pickedSyms.Add(l.Ticker.Symbol))
-                        selectedWithRoles.Add((l.Ticker, l.Rule, "leader_short"));
+                    SelectLeader(l.Ticker, l.Rule, "leader_short");
                 }
             }
 

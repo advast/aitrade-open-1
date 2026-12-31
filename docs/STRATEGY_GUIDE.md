@@ -55,7 +55,7 @@ flowchart TD
     G -->|通过| I["轨道 A 空头 (leader_short): 跌幅<=-4% 按跌幅降序取前3"]
     F -->|未通过| J["暂停新增 leader_long"]
     G -->|未通过| K["暂停新增 leader_short"]
-    D --> L["合并池并保护 pinned / 持仓 / 待重试 / 未决挂单合约"]
+    D --> L["合并池 (重合时龙头角色覆盖 lssb) 并保护 pinned / 持仓 / 待重试 / 未决挂单合约"]
     H --> L
     I --> L
 ```
@@ -70,6 +70,7 @@ flowchart TD
 - `allowLongs = bullFrac >= 0.50 && (!use_btc_4h_gate || btc4hTrend >= 0)`（即 `BTC 4H` 非空头且广度偏强时允许做多龙头）；
 - `allowShorts = bullFrac <= 0.45 && (!use_btc_4h_gate || btc4hTrend <= 0)`（即 `BTC 4H` 非多头且广度偏弱时允许做空跌幅龙头）；
 - 即使某个方向关闭，`lssb` 轨道仍独立运行不受大盘门控限制；同时通过 `RoleAllowsSignalSide` 强制 `leader_long` 只开多、`leader_short` 只开空。
+- **角色覆盖优先级**：当高成交额标的放量暴涨/暴跌并同时落入 `lssb` 池与轨道 A 涨/跌幅榜龙头时，以 `leader_long` / `leader_short` 就地覆盖 `lssb` 角色（不重复入池）；退出龙头榜后自动恢复 `lssb`。
 
 ### 2.2 关闭市场检查后发生了什么？
 
