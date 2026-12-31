@@ -311,6 +311,7 @@ internal static class Program
         public string CacheDir { get; set; } = "";
         public string OutJson { get; set; } = "";
         public bool Refresh { get; set; }
+        public double MinFetchVol { get; set; } = -1;
     }
 
     private static async Task<int> Main(string[] args)
@@ -350,8 +351,9 @@ internal static class Program
         else
         {
             var isAll = string.Equals(opt.Universe, "all", StringComparison.OrdinalIgnoreCase);
-            modeLabel = isAll ? "live_universe_all" : $"live_preset_{opt.Preset}";
-            (symbols, btcGate, evalStartOpenTs, endCloseTs) = await FetchPublicMarketAsync(cacheDir, cfg, isAll, opt.Days, opt.Refresh);
+            modeLabel = isAll ? (opt.MinFetchVol == 0 ? "live_universe_all_eligible" : "live_universe_all") : $"live_preset_{opt.Preset}";
+            var minFetchVol = opt.MinFetchVol >= 0 ? opt.MinFetchVol : cfg.AutoLeader.MinVolume24hUsdt;
+            (symbols, btcGate, evalStartOpenTs, endCloseTs) = await FetchPublicMarketAsync(cacheDir, cfg, isAll, opt.Days, opt.Refresh, minFetchVol);
         }
 
         if (symbols.Count == 0)
@@ -433,6 +435,7 @@ internal static class Program
                 case "--config": opt.ConfigPath = Next(); break;
                 case "--cache-dir": opt.CacheDir = Next(); break;
                 case "--out-json": opt.OutJson = Next(); break;
+                case "--min-fetch-vol": opt.MinFetchVol = Math.Max(0, double.Parse(Next(), CultureInfo.InvariantCulture)); break;
                 case "--refresh": opt.Refresh = true; break;
                 case "--help" or "-h":
                     Console.WriteLine("""
@@ -441,6 +444,7 @@ internal static class Program
                     Options:
                       --preset core12        Quick 12-symbol preset (default, ~25-45s on public API)
                       --universe all         Full USDT-FUTURES market scan with local resume cache
+                      --min-fetch-vol <usdt> Override live 24h volume prefilter when fetching --universe all (0 = all eligible)
                       --days 90              Evaluation window in days (default: 90)
                       --legacy-cache <dir>   Load offline binary market_cache snapshot
                       --out-json <path>      Output JSON report path
@@ -558,7 +562,7 @@ internal static class Program
     }
 
     private static async Task<(List<SymbolData> Symbols, Btc4hGateLookup BtcGate, long EvalStartOpenTs, long EndCloseTs)>
-        FetchPublicMarketAsync(string cacheDir, RuntimeConfig cfg, bool isAll, int days, bool refresh)
+        FetchPublicMarketAsync(string cacheDir, RuntimeConfig cfg, bool isAll, int days, bool refresh, double minFetchVol)
     {
         var client = new BitgetClient(new BitgetCredentials("https://api.bitget.com", "", "", "", 0));
         Console.WriteLine("[FETCH] Loading Bitget USDT-FUTURES contract rules & tickers...");
@@ -578,7 +582,7 @@ internal static class Program
                 if (cfg.AutoLeader.ExcludeRwa && rule.IsRwa) continue;
                 if (!string.IsNullOrWhiteSpace(rule.SymbolType) && !string.Equals(rule.SymbolType, "perpetual", StringComparison.OrdinalIgnoreCase)) continue;
                 if (!string.IsNullOrWhiteSpace(rule.SymbolStatus) && !string.Equals(rule.SymbolStatus, "normal", StringComparison.OrdinalIgnoreCase)) continue;
-                if (t.UsdtVolume24h < cfg.AutoLeader.MinVolume24hUsdt) continue;
+                if (t.UsdtVolume24h < minFetchVol) continue;
                 targetSymbols.Add(sym);
             }
         }
@@ -603,7 +607,7 @@ internal static class Program
         var total = targetSymbols.Count;
         var done = 0;
         var bag = new ConcurrentBag<SymbolData>();
-        using var sem = new SemaphoreSlim(isAll ? 4 : 6);
+        using var sem = new SemaphoreSlim(6);
 
         var tasks = targetSymbols.Select(async sym =>
         {
@@ -904,6 +908,7 @@ internal static class Program
             var btcTrend = useDualGate && rot.UseBtc4hGate ? btcGate.TrendAt(tOpen) : 0;
 
             var picked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var roleIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var entries = new List<(string Symbol, string Role)>(rot.LssbTopLiquidN + rot.TopN);
 
             foreach (var m in cands
@@ -911,32 +916,53 @@ internal static class Program
                          .OrderByDescending(x => x.Vol)
                          .Take(rot.LssbTopLiquidN))
             {
-                if (picked.Add(m.Sd.Symbol)) entries.Add((m.Sd.Symbol, "lssb"));
+                if (picked.Add(m.Sd.Symbol))
+                {
+                    roleIndex[m.Sd.Symbol] = entries.Count;
+                    entries.Add((m.Sd.Symbol, "lssb"));
+                }
             }
 
             var allowLong = !useDualGate || (bullFrac >= rot.BullBreadthMin && (!rot.UseBtc4hGate || btcTrend >= 0));
             var allowShort = !useDualGate || (bullFrac <= rot.BearBreadthMax && (!rot.UseBtc4hGate || btcTrend <= 0));
+            var leaderPicked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            void SelectLeader(string sym, string role)
+            {
+                if (!leaderPicked.Add(sym)) return;
+                if (roleIndex.TryGetValue(sym, out var idx))
+                {
+                    // Leader track overrides lssb on overlap without duplicating the symbol (matches PortfolioEngine 50e8f61).
+                    entries[idx] = (sym, role);
+                    return;
+                }
+                if (picked.Add(sym))
+                {
+                    roleIndex[sym] = entries.Count;
+                    entries.Add((sym, role));
+                }
+            }
 
             if (allowLong)
             {
                 foreach (var g in cands
-                             .Where(x => x.Chg >= rot.MinChange24h && !picked.Contains(x.Sd.Symbol))
+                             .Where(x => x.Chg >= rot.MinChange24h)
                              .OrderByDescending(x => x.Chg)
                              .ThenByDescending(x => x.Vol)
                              .Take(half))
                 {
-                    if (picked.Add(g.Sd.Symbol)) entries.Add((g.Sd.Symbol, "leader_long"));
+                    SelectLeader(g.Sd.Symbol, "leader_long");
                 }
             }
             if (allowShort)
             {
                 foreach (var l in cands
-                             .Where(x => x.Chg <= -rot.MinChange24h && !picked.Contains(x.Sd.Symbol))
+                             .Where(x => x.Chg <= -rot.MinChange24h && !leaderPicked.Contains(x.Sd.Symbol))
                              .OrderBy(x => x.Chg)
                              .ThenByDescending(x => x.Vol)
                              .Take(half))
                 {
-                    if (picked.Add(l.Sd.Symbol)) entries.Add((l.Sd.Symbol, "leader_short"));
+                    SelectLeader(l.Sd.Symbol, "leader_short");
                 }
             }
 

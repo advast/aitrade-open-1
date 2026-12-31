@@ -21,7 +21,7 @@
 
 **Will it trade with my money?** A fresh installation of AiTrade [Plan-A] starts with 1,000 simulated USDT. It follows rules for trading Bitget crypto futures and records the results on your computer. In this mode (`dry_run`) it sends no real orders.
 
-The **+65.3%** in the banner comes from a test on past prices. During that test the account fell **34.9%** from an earlier high. A separate test with 12 coins ended **15.9% down**. Live trading can cost you your entire balance.
+The **+153.4%** in the banner comes from a test on past prices. During that test the account fell **19.6%** from an earlier high. A separate test with 12 coins ended **17.2% down** (max drop **30.4%**). Live trading can cost you your entire balance.
 
 [Watch the guide in four languages](https://ace.lc/zh-cn/2026/12/28/aitrade-plan-a-open-source-guide/#english-guide) · [Read the report in Chinese](docs/BACKTEST_REPORT.md) · [How the project started](https://ace.lc/zh-cn/2026/12/24/taiyi-ai-quant-review/)
 
@@ -37,19 +37,19 @@ Both tests started with 1,000 USDT and ran for 90 days. Dates are in UTC, 2026.
 
 | Coins | Dates | Return | Max drop |
 | --- | --- | ---: | ---: |
-| 325 | Sep 23 to Dec 22 | +65.3% | 34.9% |
-| 12 | Sep 29 to Dec 28 | −15.9% | 30.8% |
+| 460 | Oct 2 to Dec 31 | +153.4% | 19.6% |
+| 12 | Oct 2 to Dec 31 | −17.2% | 30.4% |
 
-The coins and the dates both changed. These two runs alone cannot tell us how much of the difference came from the choice of coins.
+Both runs span the same dates (15 minutes apart at start/end), but the coin pool differs sharply: all 460 eligible non-RWA perpetuals vs the 12 core symbols in the starter preset. Past results never guarantee future outcomes.
 
 **What is drawdown?** Suppose a balance rises from 1,000 to 1,200 and falls to 900. The drop is 300 divided by 1,200, or 25%. The largest such drop during a test is its maximum drawdown. An account can finish ahead after a large drop.
 
 <details>
-<summary>How to read PF, +29.2% and −319 U in the banner</summary>
+<summary>How to read PF, +75.5% and −489 U in the banner</summary>
 
-- **PF 1.30** means the winning trades made about 1.30 USDT for every 1 USDT lost on losing trades.
-- **+29.2%** is the middle result of a simulation. We sampled the outcomes of 208 backtest trades with replacement. We reduced the average gain per trade by 35% and ran 10,000 trials. **25.8%** of those trials lost money. That share depends on the assumptions.
-- **−319 U** is the sum of the remaining closed trades after switching off two market checks and excluding the three biggest winners.
+- **PF 1.67** means the winning trades made about 1.67 USDT for every 1 USDT lost on losing trades.
+- **+75.5%** is the middle result of a simulation. We sampled the outcomes of 203 backtest trades with replacement. We reduced the average gain per trade by 35% and ran 10,000 trials. **8.8%** of those trials lost money. That share depends on the assumptions.
+- **−489 U** is the sum of the remaining closed trades after switching off two market checks and excluding the three biggest winners (the full run finished −7.4% after hitting the 42% drawdown halt on Dec 4).
 
 [Balance over time](docs/assets/equity-ablation.svg) · [Simulation results](docs/assets/monte-carlo-expectation.svg)
 
@@ -75,10 +75,10 @@ Find `Baseline`. Read `Ret` for the overall gain or loss, `MaxDD` for the bigges
 <details>
 <summary>Check more coins or save the results</summary>
 
-The next command checks eligible contracts available today. The first download takes longer and the total can differ from 325.
+The next command checks all eligible non-RWA perpetuals available today (keeping the historical 3M USDT 24h volume gate on every 15m bar). The first download takes longer and the total varies with the market.
 
 ```bash
-dotnet run --project tools/AiTrade.Backtest -c Release -- --universe all --days 90
+dotnet run --project tools/AiTrade.Backtest -c Release -- --universe all --min-fetch-vol 0 --days 90
 ```
 
 Append `--out-json ./my_report.json` to either backtest command to save a report. Prices are cached in `storage/backtest_cache/`. If downloads fail, check the [public time endpoint](https://api.bitget.com/api/v2/public/time) before trying again.
