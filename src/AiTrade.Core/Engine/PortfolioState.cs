@@ -89,6 +89,8 @@ public sealed class PortfolioState
     [JsonPropertyName("halt_reason")] public string HaltReason { get; set; } = string.Empty;
     [JsonPropertyName("halt_at_utc")] public string HaltAtUtc { get; set; } = string.Empty;
     [JsonPropertyName("halt_until_ms")] public long HaltUntilMs { get; set; }
+    [JsonPropertyName("leader_loss_streak")] public int LeaderLossStreak { get; set; }
+    [JsonPropertyName("leader_risk_throttle_until_ms")] public long LeaderRiskThrottleUntilMs { get; set; }
     [JsonPropertyName("symbols")] public Dictionary<string, SymbolRuntimeState> Symbols { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     [JsonPropertyName("dry_limit_orders")] public List<DryLimitOrder> DryLimitOrders { get; set; } = [];
     [JsonPropertyName("updated_at_utc")] public string UpdatedAtUtc { get; set; } = string.Empty;
@@ -124,6 +126,12 @@ public sealed class PortfolioState
         HaltReason = string.Empty;
         HaltAtUtc = string.Empty;
         HaltUntilMs = 0;
+    }
+
+    public void ClearLeaderThrottle()
+    {
+        LeaderLossStreak = 0;
+        LeaderRiskThrottleUntilMs = 0;
     }
 
     public static PortfolioState LoadOrNew(string path, double defaultDryCash)
@@ -235,6 +243,9 @@ public sealed class AccountSummaryDto
     [JsonPropertyName("halt_reason")] public string HaltReason { get; init; } = string.Empty;
     [JsonPropertyName("halt_at_utc")] public string HaltAtUtc { get; init; } = string.Empty;
     [JsonPropertyName("halt_until_ms")] public long HaltUntilMs { get; init; }
+    [JsonPropertyName("leader_loss_streak")] public int LeaderLossStreak { get; init; }
+    [JsonPropertyName("leader_risk_throttle_until_ms")] public long LeaderRiskThrottleUntilMs { get; init; }
+    [JsonPropertyName("effective_leader_risk_pct")] public double EffectiveLeaderRiskPct { get; init; }
 }
 
 public sealed class SymbolDashboardDto

@@ -31,7 +31,7 @@ public sealed class LeaderRotationConfig
     [JsonPropertyName("max_tick_bps")] public double MaxTickBps { get; set; } = 15.0;
     [JsonPropertyName("max_spread_bps")] public double MaxSpreadBps { get; set; } = 25.0;
     [JsonPropertyName("exclude_rwa")] public bool ExcludeRwa { get; set; } = true;
-    [JsonPropertyName("bull_breadth_min")] public double BullBreadthMin { get; set; } = 0.50;
+    [JsonPropertyName("bull_breadth_min")] public double BullBreadthMin { get; set; } = 0.55;
     [JsonPropertyName("bear_breadth_max")] public double BearBreadthMax { get; set; } = 0.45;
     [JsonPropertyName("use_btc_4h_gate")] public bool UseBtc4hGate { get; set; } = true;
     [JsonPropertyName("lssb_top_liquid_n")] public int LssbTopLiquidN { get; set; } = 6;
@@ -59,7 +59,7 @@ public sealed class LeaderRotationConfig
             MaxTickBps = MaxTickBps > 0 ? MaxTickBps : 15.0,
             MaxSpreadBps = MaxSpreadBps > 0 ? MaxSpreadBps : 25.0,
             ExcludeRwa = ExcludeRwa,
-            BullBreadthMin = BullBreadthMin is >= 0.0 and <= 1.0 ? BullBreadthMin : 0.50,
+            BullBreadthMin = BullBreadthMin is >= 0.0 and <= 1.0 ? BullBreadthMin : 0.55,
             BearBreadthMax = BearBreadthMax is >= 0.0 and <= 1.0 ? BearBreadthMax : 0.45,
             UseBtc4hGate = UseBtc4hGate,
             LssbTopLiquidN = LssbTopLiquidN is >= 1 and <= 16 ? LssbTopLiquidN : 6,
@@ -169,6 +169,12 @@ public sealed class RuntimeConfig
             throw new ArgumentException($"空头诱多模式 {Strategy.ShortTrapStyle} 必须为 2bar | climax");
         if (Leader.MinStopPct >= Leader.MaxStopPct)
             throw new ArgumentException($"龙头策略最小止损比例 {Leader.MinStopPct:P2} 必须小于最大止损比例 {Leader.MaxStopPct:P2}");
+        if (Leader.LossStreakTrigger is < 0 or > 20)
+            throw new ArgumentException($"龙头连亏降险触发笔数 {Leader.LossStreakTrigger} 超出 [0, 20]");
+        if (Leader.LossStreakHours is < 1 or > 720)
+            throw new ArgumentException($"龙头连亏降险持续小时数 {Leader.LossStreakHours} 超出 [1, 720]");
+        if (Leader.LossStreakRiskMult is <= 0.0 or > 1.0)
+            throw new ArgumentException($"龙头连亏风险缩放系数 {Leader.LossStreakRiskMult:F2} 必须在 (0, 1.0] 范围内");
         if (AutoLeader.TopN is < 1 or > 20)
             throw new ArgumentException($"自动轮换数量 TopN={AutoLeader.TopN} 超出 [1, 20]");
         if (Symbols.Count == 0 && !AutoLeader.Enabled)

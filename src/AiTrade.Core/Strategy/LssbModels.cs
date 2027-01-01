@@ -151,6 +151,9 @@ public sealed class LeaderParams
     [JsonPropertyName("trail_atr_mult")] public double TrailAtrMult { get; set; } = 2.5;
     [JsonPropertyName("cooldown_bars")] public int CooldownBars { get; set; } = 4;
     [JsonPropertyName("max_hold_bars")] public int MaxHoldBars { get; set; } = 192;
+    [JsonPropertyName("loss_streak_trigger")] public int LossStreakTrigger { get; set; } = 2;
+    [JsonPropertyName("loss_streak_hours")] public int LossStreakHours { get; set; } = 24;
+    [JsonPropertyName("loss_streak_risk_mult")] public double LossStreakRiskMult { get; set; } = 0.5;
 
     public LeaderParams CloneWithDefaults() => new()
     {
@@ -170,7 +173,10 @@ public sealed class LeaderParams
         TrailStartR = TrailStartR >= 0 ? TrailStartR : 3.0,
         TrailAtrMult = TrailAtrMult > 0 ? TrailAtrMult : 2.5,
         CooldownBars = CooldownBars >= 0 ? CooldownBars : 4,
-        MaxHoldBars = MaxHoldBars >= 0 ? MaxHoldBars : 192
+        MaxHoldBars = MaxHoldBars >= 0 ? MaxHoldBars : 192,
+        LossStreakTrigger = LossStreakTrigger >= 0 ? LossStreakTrigger : 2,
+        LossStreakHours = LossStreakHours > 0 ? LossStreakHours : 24,
+        LossStreakRiskMult = LossStreakRiskMult is > 0.0 and <= 1.0 ? LossStreakRiskMult : 0.5
     };
 }
 

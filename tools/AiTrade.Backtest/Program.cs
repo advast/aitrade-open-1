@@ -125,8 +125,8 @@ internal static class Program
 
     private sealed class PreparedBundle
     {
-        public PreparedLeader Leader { get; init; } = null!;
-        public PreparedLssb Lssb { get; init; } = null!;
+        public PreparedLeader? Leader { get; init; }
+        public PreparedLssb? Lssb { get; init; }
         public double[] Atr15m { get; init; } = [];
     }
 
@@ -370,11 +370,25 @@ internal static class Program
         }
 
         Console.WriteLine($"[INFO] Mode={modeLabel} | Symbols={symbols.Count} | Eval={UtcYmd(evalStartOpenTs)} -> {UtcYmd(endCloseTs)}");
-        Console.WriteLine("[INFO] Precomputing production PreparedLssb + PreparedLeader signals...");
-        var bundles = PrecomputeBundles(symbols, cfg);
-
         var schedGated = BuildComboSchedule(symbols, btcGate, evalStartOpenTs, endCloseTs, cfg.AutoLeader, useDualGate: true);
         var schedNoGate = BuildComboSchedule(symbols, btcGate, evalStartOpenTs, endCloseTs, cfg.AutoLeader, useDualGate: false);
+
+        var needLssb = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var needLeader = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var sc in new[] { schedGated, schedNoGate })
+        {
+            foreach (var st in sc.Steps)
+            {
+                foreach (var (sym, role) in st.Entries)
+                {
+                    if (role == "lssb") needLssb.Add(sym);
+                    else needLeader.Add(sym);
+                }
+            }
+        }
+
+        Console.WriteLine($"[INFO] Precomputing production PreparedLssb ({needLssb.Count}) + PreparedLeader ({needLeader.Count}) signals...");
+        var bundles = PrecomputeBundles(symbols, cfg, needLeader, needLssb);
 
         Console.WriteLine("[INFO] Running 3 simulations: Baseline (1x slip), 2x Slippage Stress, No Dual-Gate Ablation...");
         var symMap = symbols.ToDictionary(s => s.Symbol, s => s, StringComparer.OrdinalIgnoreCase);
@@ -844,23 +858,27 @@ internal static class Program
         return list;
     }
 
-    private static Dictionary<string, PreparedBundle> PrecomputeBundles(List<SymbolData> symbols, RuntimeConfig cfg)
+    private static Dictionary<string, PreparedBundle> PrecomputeBundles(
+        List<SymbolData> symbols,
+        RuntimeConfig cfg,
+        HashSet<string> needLeader,
+        HashSet<string> needLssb)
     {
-        var arr = new (string Sym, PreparedBundle Bundle)[symbols.Count];
-        Parallel.For(0, symbols.Count, idx =>
+        var active = symbols.Where(s => needLeader.Contains(s.Symbol) || needLssb.Contains(s.Symbol)).ToList();
+        var arr = new (string Sym, PreparedBundle Bundle)[active.Count];
+        Parallel.For(0, active.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 4) }, idx =>
         {
-            var sd = symbols[idx];
-            var bars = new Candle[sd.Count];
-            for (var i = 0; i < sd.Count; i++)
-                bars[i] = new Candle(sd.Ts[i], sd.Open[i], sd.High[i], sd.Low[i], sd.Close[i], sd.Vol[i]);
+            var sd = active[idx];
+            var doLead = needLeader.Contains(sd.Symbol);
+            var doLssb = needLssb.Contains(sd.Symbol);
             arr[idx] = (sd.Symbol, new PreparedBundle
             {
-                Leader = PreparedLeader.Prepare(bars, "15m", cfg.Leader),
-                Lssb = PreparedLssb.Prepare(bars, "15m", cfg.Strategy),
-                Atr15m = ComputeAtrSeries(bars, cfg.Leader.AtrPeriod)
+                Leader = doLead ? PreparedLeader.Prepare(sd, "15m", cfg.Leader) : null,
+                Lssb = doLssb ? PreparedLssb.Prepare(sd, "15m", cfg.Strategy) : null,
+                Atr15m = doLead ? ComputeAtrSeries(sd, cfg.Leader.AtrPeriod) : []
             });
         });
-        var dict = new Dictionary<string, PreparedBundle>(symbols.Count, StringComparer.OrdinalIgnoreCase);
+        var dict = new Dictionary<string, PreparedBundle>(active.Count, StringComparer.OrdinalIgnoreCase);
         foreach (var (s, b) in arr) dict[s] = b;
         return dict;
     }
@@ -1014,6 +1032,8 @@ internal static class Program
         var dailyHaltCount = 0;
         var ddHalted = false;
         long dailyCooloffUntilTs = 0;
+        var leaderLossStreak = 0;
+        long leaderThrottleUntilTs = 0;
         string curDay = "";
         double dayStartEq = initEq;
         string lastCurveDay = "";
@@ -1078,6 +1098,22 @@ internal static class Program
             var cdBars = p.Role == "lssb" ? sp.CooldownHours * 4 : lp.CooldownBars;
             cooldownUntilBar[p.Symbol] = exitTs + cdBars * M15;
             openPos.Remove(p.Symbol);
+
+            if (p.Role != "lssb" && lp.LossStreakTrigger > 0)
+            {
+                if (netPnl < 0)
+                {
+                    leaderLossStreak++;
+                    if (leaderLossStreak >= lp.LossStreakTrigger)
+                    {
+                        leaderThrottleUntilTs = exitTs + Math.Max(1, lp.LossStreakHours) * H1;
+                    }
+                }
+                else
+                {
+                    leaderLossStreak = 0;
+                }
+            }
         }
 
         for (var tOpen = startOpenTs; tOpen < endCloseTs; tOpen += M15)
@@ -1109,8 +1145,8 @@ internal static class Program
 
                     var bundle = bundles[sym];
                     var sig = role == "lssb"
-                        ? bundle.Lssb.EvalAtOpen(pidx, barOpen)
-                        : bundle.Leader.EvalAtOpen(pidx, barOpen);
+                        ? bundle.Lssb!.EvalAtOpen(pidx, barOpen)
+                        : bundle.Leader!.EvalAtOpen(pidx, barOpen);
                     if (sig.Side == PositionSide.Flat) continue;
                     if (role == "leader_long" && sig.Side != PositionSide.Long) continue;
                     if (role == "leader_short" && sig.Side != PositionSide.Short) continue;
@@ -1128,10 +1164,13 @@ internal static class Program
                     var capNotional = Math.Min(remTotal, remSym);
                     if (capNotional <= 0) continue;
 
+                    var effRiskPct = role != "lssb" && lp.LossStreakTrigger > 0 && tOpen < leaderThrottleUntilTs
+                        ? cfg.RiskPct * lp.LossStreakRiskMult
+                        : cfg.RiskPct;
                     var rawQty = capNotional / entryFill;
-                    if (cfg.RiskPct > 0)
+                    if (effRiskPct > 0)
                     {
-                        var rq = PreparedLssb.SizeByRisk(eqOpen, entryFill, stop, cfg.RiskPct);
+                        var rq = PreparedLssb.SizeByRisk(eqOpen, entryFill, stop, effRiskPct);
                         if (rq > 0 && rq < rawQty) rawQty = rq;
                     }
                     var qty = sd.Rule.RoundSize(rawQty);
@@ -1213,7 +1252,7 @@ internal static class Program
                             nextTag = "breakeven_stop";
                         }
                         var atrIdx = idx > 0 ? idx - 1 : idx;
-                        var atr15 = bundle.Atr15m[atrIdx];
+                        var atr15 = atrIdx < bundle.Atr15m.Length ? bundle.Atr15m[atrIdx] : 0;
                         if (lp.TrailStartR > 0 && maxGain >= lp.TrailStartR * p.InitialStopDist && atr15 > 0)
                         {
                             var tr = p.Side == PositionSide.Long ? p.Peak - lp.TrailAtrMult * atr15 : p.Peak + lp.TrailAtrMult * atr15;
@@ -1263,8 +1302,8 @@ internal static class Program
                 }
 
                 var exitReason = p.Role == "lssb"
-                    ? bundle.Lssb.ExitAt(idx, p.Side)
-                    : bundle.Leader.ExitAt(idx, p.Side);
+                    ? bundle.Lssb!.ExitAt(idx, p.Side)
+                    : bundle.Leader!.ExitAt(idx, p.Side);
                 if (!string.IsNullOrEmpty(exitReason))
                 {
                     ClosePos(p, bClose, tClose, exitReason);

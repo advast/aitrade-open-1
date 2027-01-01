@@ -38,7 +38,10 @@
     "trail_start_r": 3.0,
     "trail_atr_mult": 2.5,
     "cooldown_bars": 4,
-    "max_hold_bars": 192
+    "max_hold_bars": 192,
+    "loss_streak_trigger": 2,
+    "loss_streak_hours": 24,
+    "loss_streak_risk_mult": 0.5
   },
   "auto_leader": {
     "enabled": true,
@@ -50,7 +53,7 @@
     "max_tick_bps": 15.0,
     "max_spread_bps": 25.0,
     "exclude_rwa": true,
-    "bull_breadth_min": 0.50,
+    "bull_breadth_min": 0.55,
     "bear_breadth_max": 0.45,
     "use_btc_4h_gate": true,
     "lssb_top_liquid_n": 6,

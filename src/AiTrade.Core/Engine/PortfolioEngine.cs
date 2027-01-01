@@ -515,6 +515,11 @@ public sealed class PortfolioEngine
                 }
             }
 
+            if (pendingLimitFills.Count > 0 || pendingCloses.Count > 0)
+            {
+                _state.SaveAtomic(_statePath);
+            }
+
             RebuildSnapshotUnsafe();
         }
         finally
@@ -1305,6 +1310,7 @@ public sealed class PortfolioEngine
                 _state.EquityPeak = eq;
                 _state.DayStartEquity = eq;
                 _state.DayYmd = DateTime.UtcNow.ToString("yyyy-MM-dd");
+                _state.ClearLeaderThrottle();
             }
             AddLogUnsafe("WARN", $"风控熔断已解除 (rebaselinePeak={rebaselinePeak}, equity={eq:F2})");
             _state.SaveAtomic(_statePath);
@@ -2185,10 +2191,12 @@ public sealed class PortfolioEngine
             return (false, false);
         }
 
+        var nowMs = new DateTimeOffset(_utcNow()).ToUnixTimeMilliseconds();
+        var effRiskPct = EffectiveSignalRiskPctUnsafe(sig, nowMs);
         var rawQty = capNotional / price;
-        if (_cfg.RiskPct > 0)
+        if (effRiskPct > 0)
         {
-            var riskQty = PreparedLssb.SizeByRisk(equity, price, stop, _cfg.RiskPct);
+            var riskQty = PreparedLssb.SizeByRisk(equity, price, stop, effRiskPct);
             if (riskQty > 0 && riskQty < rawQty) rawQty = riskQty;
         }
 
@@ -2201,13 +2209,14 @@ public sealed class PortfolioEngine
             return (false, false);
         }
 
+        var riskNote = Math.Abs(effRiskPct - _cfg.RiskPct) > 1e-6 ? $" [连亏降险 {effRiskPct:P2}]" : string.Empty;
         if (!isLive)
         {
             var fee = notional * _cfg.FeeRate;
             _state.DryCash -= fee;
             MergeOrCreatePositionUnsafe(st, sig.Side, qty, price, stop, 0, sig.Mode, fee, autoManage: true, manualOrigin: false, barTs: barTs);
             AppendJournalUnsafe(new TradeJournalEntry(DateTime.UtcNow.ToString("O"), sym, "open", sig.Side.ToApiString(), sig.Mode, qty, price, 0, -fee, sig.Mode, true));
-            AddLogUnsafe("INFO", $"[模拟自动] OPEN {sym} {sig.Side.ToApiString()} ({sig.Mode}) px={price:G6} qty={rule.FormatSize(qty)} stop={stop:G6}");
+            AddLogUnsafe("INFO", $"[模拟自动] OPEN {sym} {sig.Side.ToApiString()} ({sig.Mode}) px={price:G6} qty={rule.FormatSize(qty)} stop={stop:G6}{riskNote}");
             return (true, false);
         }
 
@@ -2267,7 +2276,7 @@ public sealed class PortfolioEngine
             MergeOrCreatePositionUnsafe(st, sig.Side, qty, fillPx, actualStop, 0, sig.Mode, fee, autoManage: true, manualOrigin: false, barTs: barTs);
             if (st.Position is not null) st.Position.ProtectiveStopVerified = stopVerified;
             AppendJournalUnsafe(new TradeJournalEntry(DateTime.UtcNow.ToString("O"), sym, "open", sig.Side.ToApiString(), sig.Mode, qty, fillPx, 0, 0, sig.Mode, false));
-            AddLogUnsafe("INFO", $"[实盘自动] OPEN {sym} {sig.Side.ToApiString()} ({sig.Mode}) px={fillPx:G6} qty={rule.FormatSize(qty)} stop={actualStop:G6} order={res.OrderId}");
+            AddLogUnsafe("INFO", $"[实盘自动] OPEN {sym} {sig.Side.ToApiString()} ({sig.Mode}) px={fillPx:G6} qty={rule.FormatSize(qty)} stop={actualStop:G6} order={res.OrderId}{riskNote}");
             return (true, false);
         }
         catch (Exception ex)
@@ -2357,6 +2366,7 @@ public sealed class PortfolioEngine
             var barMs = PreparedLssb.ParseBarIntervalMs(_cfg.BarInterval);
             var nowMs = new DateTimeOffset(_utcNow()).ToUnixTimeMilliseconds();
             var cdTarget = CooldownBarsForPositionUnsafe(p, GetSymbolRoleUnsafe(sym));
+            RecordClosedPositionStreakUnsafe(p, pnl, nowMs);
             st.Position = null;
             ApplyCooldownUnsafe(st, cdTarget, nowMs, barMs);
         }
@@ -2419,6 +2429,7 @@ public sealed class PortfolioEngine
                 var barMs = PreparedLssb.ParseBarIntervalMs(_cfg.BarInterval);
                 var nowMs = new DateTimeOffset(_utcNow()).ToUnixTimeMilliseconds();
                 var cdTarget = CooldownBarsForPositionUnsafe(p, GetSymbolRoleUnsafe(sym));
+                RecordClosedPositionStreakUnsafe(p, estPnl, nowMs);
                 st.Position = null;
                 ApplyCooldownUnsafe(st, cdTarget, nowMs, barMs);
             }
@@ -2522,6 +2533,7 @@ public sealed class PortfolioEngine
                 var barMs = PreparedLssb.ParseBarIntervalMs(_cfg.BarInterval);
                 var nowMs = new DateTimeOffset(_utcNow()).ToUnixTimeMilliseconds();
                 var cdTarget = CooldownBarsForPositionUnsafe(st.Position, GetSymbolRoleUnsafe(st.Symbol));
+                RecordClosedPositionStreakUnsafe(st.Position, estPnl, nowMs);
                 st.Position = null;
                 ApplyCooldownUnsafe(st, cdTarget, nowMs, barMs);
             }
@@ -2892,6 +2904,39 @@ public sealed class PortfolioEngine
         _cfg.IsLeaderStrategy
             ? PreparedLeader.RequiredWarmupBars(_cfg.BarInterval, _cfg.Leader)
             : PreparedLssb.RequiredWarmupBars(_cfg.BarInterval, _cfg.Strategy);
+
+    private double EffectiveLeaderRiskPctUnsafe(long nowMs) =>
+        _cfg.Leader.LossStreakTrigger > 0 && _state.LeaderRiskThrottleUntilMs > nowMs
+            ? _cfg.RiskPct * _cfg.Leader.LossStreakRiskMult
+            : _cfg.RiskPct;
+
+    private double EffectiveSignalRiskPctUnsafe(LssbSignal sig, long nowMs) =>
+        sig.Mode.StartsWith("leader_", StringComparison.OrdinalIgnoreCase)
+            ? EffectiveLeaderRiskPctUnsafe(nowMs)
+            : _cfg.RiskPct;
+
+    private void RecordClosedPositionStreakUnsafe(ManagedPositionState closedPos, double netPnl, long nowMs)
+    {
+        if (closedPos.ManualOrigin || !closedPos.Mode.StartsWith("leader_", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        if (netPnl < 0)
+        {
+            _state.LeaderLossStreak++;
+            var trig = _cfg.Leader.LossStreakTrigger;
+            if (trig > 0 && _state.LeaderLossStreak >= trig)
+            {
+                var hours = Math.Max(1, _cfg.Leader.LossStreakHours);
+                _state.LeaderRiskThrottleUntilMs = nowMs + hours * HourMs;
+                var effPct = _cfg.RiskPct * _cfg.Leader.LossStreakRiskMult;
+                AddLogUnsafe("WARN", $"龙头轨道连续亏损 {_state.LeaderLossStreak} 笔（{closedPos.Symbol} {netPnl:+0.00;-0.00;0.00}U），未来 {hours}h 新开龙头单风险自动降档至 {effPct:P2}（主流 LSSB 轨道保持 {_cfg.RiskPct:P2}）");
+            }
+        }
+        else
+        {
+            _state.LeaderLossStreak = 0;
+        }
+    }
 
     private static bool IsLssbModeTag(string? mode) =>
         mode is "breakout_long" or "breakout_short" or "trap_long" or "trap_short";
@@ -3385,7 +3430,10 @@ public sealed class PortfolioEngine
                 Halted = _state.Halted,
                 HaltReason = _state.HaltReason,
                 HaltAtUtc = _state.HaltAtUtc,
-                HaltUntilMs = _state.HaltUntilMs
+                HaltUntilMs = _state.HaltUntilMs,
+                LeaderLossStreak = _state.LeaderLossStreak,
+                LeaderRiskThrottleUntilMs = _state.LeaderRiskThrottleUntilMs,
+                EffectiveLeaderRiskPct = Math.Round(EffectiveLeaderRiskPctUnsafe(new DateTimeOffset(_utcNow()).ToUnixTimeMilliseconds()), 6)
             },
             Config = _cfg.Clone(),
             Symbols = symDtos,

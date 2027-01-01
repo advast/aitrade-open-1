@@ -49,7 +49,7 @@ flowchart TD
     B --> C["流动性门槛: 成交额>=300万U, tick<=15bp, spread<=25bp"]
     C --> D["轨道 B 选池 (lssb): 成交额>=1,000万U 且 tick<=3.5bp, 取前6"]
     C --> E["计算全市场 24h 上涨广度 bullFrac 与已闭合 BTC 4H 趋势"]
-    E --> F{"多头双门控: bullFrac>=50% 且 btc4hTrend>=0"}
+    E --> F{"多头双门控: bullFrac>=55% 且 btc4hTrend>=0"}
     E --> G{"空头双门控: bullFrac<=45% 且 btc4hTrend<=0"}
     F -->|通过| H["轨道 A 多头 (leader_long): 涨幅>=4% 按涨幅降序取前3"]
     G -->|通过| I["轨道 A 空头 (leader_short): 跌幅<=-4% 按跌幅降序取前3"]
@@ -67,7 +67,7 @@ flowchart TD
 - **中性震荡（`0`）**：其余情况。
 
 注意代码中双门控放行条件为：
-- `allowLongs = bullFrac >= 0.50 && (!use_btc_4h_gate || btc4hTrend >= 0)`（即 `BTC 4H` 非空头且广度偏强时允许做多龙头）；
+- `allowLongs = bullFrac >= 0.55 && (!use_btc_4h_gate || btc4hTrend >= 0)`（即 `BTC 4H` 非空头且广度偏强时允许做多龙头）；
 - `allowShorts = bullFrac <= 0.45 && (!use_btc_4h_gate || btc4hTrend <= 0)`（即 `BTC 4H` 非多头且广度偏弱时允许做空跌幅龙头）；
 - 即使某个方向关闭，`lssb` 轨道仍独立运行不受大盘门控限制；同时通过 `RoleAllowsSignalSide` 强制 `leader_long` 只开多、`leader_short` 只开空。
 - **角色覆盖优先级**：当高成交额标的放量暴涨/暴跌并同时落入 `lssb` 池与轨道 A 涨/跌幅榜龙头时，以 `leader_long` / `leader_short` 就地覆盖 `lssb` 角色（不重复入池）；退出龙头榜后自动恢复 `lssb`。
@@ -195,7 +195,8 @@ flowchart TD
 | 轨道 A (`leader`) | `entry_bars` / `exit_bars` / `bo_vol_mult` / `bo_close_frac` | `20` / `12` / `1.5` / `0.65` | `15m` 突破进出场参数 |
 | 轨道 A (`leader`) | `stop_atr_mult` / `min_stop_pct` / `max_stop_pct` | `3.5` / `0.03` / `0.16` | `15m ATR` 止损钳制区间 |
 | 轨道 A (`leader`) | `breakeven_r` / `trail_start_r` / `trail_atr_mult` | `1.5` / `3.0` / `2.5` | 三段式动态保本与吊灯参数 |
-| 轮换 (`auto_leader`) | `direction_mode` / `top_n` / `bull_breadth_min` / `bear_breadth_max` | `combo_lssb` / `6` / `0.50` / `0.45` | 双轨融合与广度双门控阈值 |
+| 轨道 A (`leader`) | `loss_streak_trigger` / `loss_streak_hours` / `loss_streak_risk_mult` | `2` / `24` / `0.5` | 龙头轨道连亏 2 笔后 24h 内新仓风险减半 |
+| 轮换 (`auto_leader`) | `direction_mode` / `top_n` / `bull_breadth_min` / `bear_breadth_max` | `combo_lssb` / `6` / `0.55` / `0.45` | 双轨融合与对称广度双门控阈值 |
 | 轮换 (`auto_leader`) | `lssb_top_liquid_n` / `lssb_min_vol_usdt` / `lssb_max_tick_bps` | `6` / `10,000,000` / `3.5` | 主流低点差池准入门槛 |
 
 ---

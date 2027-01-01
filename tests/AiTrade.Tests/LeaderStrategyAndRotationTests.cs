@@ -703,4 +703,128 @@ public sealed class LeaderStrategyAndRotationTests
             if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
         }
     }
+
+    [Fact]
+    public async Task LeaderLossStreakThrottlesLeaderRiskWhilePreservingLssbAndPersistingAcrossRestart()
+    {
+        var tmp = Path.Combine(Path.GetTempPath(), $"aitrade_streak_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            const long m15 = 900_000;
+            var bars1 = Build15mUptrend(520, 10.0, 0.01, wick: 0.05);
+            var n = bars1.Count;
+            var prev = bars1[n - 2];
+            bars1[n - 1] = new Candle(bars1[n - 1].Ts, prev.Close, prev.Close + 0.22, prev.Close - 0.02, prev.Close + 0.18, 250.0);
+
+            var cl = new FakeBitgetClient();
+            var cfg = new RuntimeConfig
+            {
+                TradingMode = "dry_run",
+                DryEquity = 1000.0,
+                StrategyType = "leader_2h15m",
+                AutoLeader = new LeaderRotationConfig { Enabled = false },
+                BarInterval = "15m",
+                Leverage = 4,
+                MaxTotalNotional = 4.0,
+                MaxSymbolNotional = 2.0,
+                MaxOpenPositions = 2,
+                RiskPct = 0.02,
+                Leader = new LeaderParams
+                {
+                    LossStreakTrigger = 2,
+                    LossStreakHours = 24,
+                    LossStreakRiskMult = 0.5
+                },
+                Symbols =
+                [
+                    new SymbolToggle { Symbol = "LEAD1USDT", Enabled = true, EngineRole = "leader_long" },
+                    new SymbolToggle { Symbol = "LEAD2USDT", Enabled = false, EngineRole = "leader_long" },
+                    new SymbolToggle { Symbol = "LEAD3USDT", Enabled = false, EngineRole = "leader_long" }
+                ],
+                StorageDir = tmp
+            };
+            cfg.ValidateOrThrow();
+
+            // Bar n-1 closes -> LEAD1 opens at full 2.0% risk
+            cl.CandleFeeds["LEAD1USDT"] = bars1;
+            cl.CandleFeeds["LEAD2USDT"] = bars1;
+            cl.CandleFeeds["LEAD3USDT"] = bars1;
+            var entryPx = bars1[^1].Close;
+            cl.Prices["LEAD1USDT"] = entryPx;
+            cl.Prices["LEAD2USDT"] = entryPx;
+            cl.Prices["LEAD3USDT"] = entryPx;
+
+            var simNow = DateTimeOffset.FromUnixTimeMilliseconds(bars1[^1].Ts + m15 + 3_000).UtcDateTime;
+            var eng = new PortfolioEngine(cfg, cl, () => simNow);
+            foreach (var s in new[] { "LEAD1USDT", "LEAD2USDT", "LEAD3USDT" })
+                Assert.True(await eng.WarmupSymbolAsync(s));
+
+            await eng.PollCycleAsync();
+            var p1 = Assert.Single(eng.GetSnapshot().Positions);
+            Assert.Equal("LEAD1USDT", p1.Symbol);
+            var fullSize = p1.Size;
+            Assert.Equal(0.02, eng.GetSnapshot().Account.EffectiveLeaderRiskPct, 6);
+
+            // Crash LEAD1 below stop -> Loss #1 (streak=1, still 2.0% risk)
+            cl.Prices["LEAD1USDT"] = p1.Stop * 0.98;
+            simNow = simNow.AddMinutes(2);
+            await eng.FastTickAsync();
+            Assert.Empty(eng.GetSnapshot().Positions);
+            Assert.Equal(1, eng.GetSnapshot().Account.LeaderLossStreak);
+            Assert.Equal(0.02, eng.GetSnapshot().Account.EffectiveLeaderRiskPct, 6);
+
+            // Enable LEAD2 and trigger next breakout bar -> opens at full 2.0% risk, then hits stop -> Loss #2!
+            await eng.SetSymbolEnabledAsync("LEAD1USDT", false);
+            await eng.SetSymbolEnabledAsync("LEAD2USDT", true);
+            var bars2 = bars1.ToList();
+            var p2Prev = bars2[^1];
+            bars2.Add(new Candle(p2Prev.Ts + m15, p2Prev.Close, p2Prev.Close + 0.25, p2Prev.Close - 0.02, p2Prev.Close + 0.20, 260.0));
+            cl.CandleFeeds["LEAD2USDT"] = bars2;
+            cl.Prices["LEAD2USDT"] = bars2[^1].Close;
+            simNow = DateTimeOffset.FromUnixTimeMilliseconds(bars2[^1].Ts + m15 + 3_000).UtcDateTime;
+            await eng.PollCycleAsync();
+
+            var p2 = Assert.Single(eng.GetSnapshot().Positions);
+            Assert.Equal("LEAD2USDT", p2.Symbol);
+
+            cl.Prices["LEAD2USDT"] = p2.Stop * 0.98;
+            simNow = simNow.AddMinutes(2);
+            await eng.FastTickAsync();
+            Assert.Empty(eng.GetSnapshot().Positions);
+            Assert.Equal(2, eng.GetSnapshot().Account.LeaderLossStreak);
+            Assert.Equal(0.01, eng.GetSnapshot().Account.EffectiveLeaderRiskPct, 6);
+
+            // Restart engine from persisted storage -> throttle state must survive restart!
+            var reloaded = new PortfolioEngine(cfg, cl, () => simNow);
+            Assert.Equal(2, reloaded.GetSnapshot().Account.LeaderLossStreak);
+            Assert.Equal(0.01, reloaded.GetSnapshot().Account.EffectiveLeaderRiskPct, 6);
+
+            // Enable LEAD3 on next breakout bar during 24h throttle -> position risk-sized at ~50% (1.0% risk)!
+            await reloaded.SetSymbolEnabledAsync("LEAD2USDT", false);
+            await reloaded.SetSymbolEnabledAsync("LEAD3USDT", true);
+            var bars3 = bars2.ToList();
+            var p3Prev = bars3[^1];
+            bars3.Add(new Candle(p3Prev.Ts + m15, p3Prev.Close, p3Prev.Close + 0.25, p3Prev.Close - 0.02, p3Prev.Close + 0.20, 260.0));
+            cl.CandleFeeds["LEAD3USDT"] = bars3;
+            cl.Prices["LEAD3USDT"] = bars3[^1].Close;
+            Assert.True(await reloaded.WarmupSymbolAsync("LEAD3USDT"));
+            simNow = DateTimeOffset.FromUnixTimeMilliseconds(bars3[^1].Ts + m15 + 3_000).UtcDateTime;
+            await reloaded.PollCycleAsync();
+
+            var p3 = Assert.Single(reloaded.GetSnapshot().Positions);
+            Assert.Equal("LEAD3USDT", p3.Symbol);
+            // Equity is ~960U after two 2% losses, so 1% risk size at slightly higher price is ~0.46x..0.52x of fullSize
+            Assert.InRange(p3.Size / fullSize, 0.43, 0.55);
+
+            // Advance 25 hours -> throttle expires and effective risk returns to 2.0%
+            simNow = simNow.AddHours(25);
+            await reloaded.FastTickAsync();
+            Assert.Equal(0.02, reloaded.GetSnapshot().Account.EffectiveLeaderRiskPct, 6);
+        }
+        finally
+        {
+            if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+        }
+    }
 }
